@@ -2345,18 +2345,18 @@ async function viewMyProfile() {
         document.getElementById("largeProfileAvatar").textContent =
             user.username.charAt(0).toUpperCase();
 
-        document.querySelector(".chat-app").style.display = "none";
+        document.getElementById("chatApp").style.display = "none";
         document.getElementById("profilePage").style.display = "block";
 
     } catch (error) {
-        console.error(error);
-        alert("Could not load profile details.");
-    }
+    console.error("Profile Error:", error);
+    alert("Profile Error: " + error.message);
+}
 }
 
 function closeMyProfile() {
     document.getElementById("profilePage").style.display = "none";
-    document.querySelector(".chat-app").style.display = "flex";
+    document.getElementById("chatApp").style.display = "flex";
 }
 
 function getCurrentUserId() {
