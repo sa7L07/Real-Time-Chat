@@ -1014,16 +1014,29 @@ async function loadUsers() {
 function displayUsers(users) {
     userList.innerHTML = "";
 
+    const search = document.getElementById("userSearch").value.trim();
+
+    if (!search) {
+        userList.innerHTML =
+            "<p style='padding:15px;'>Search for a username to find people.</p>";
+        return;
+    }
+
     if (!users || users.length === 0) {
-        userList.innerHTML = "<p style='padding:15px;'>No users found.</p>";
+        userList.innerHTML =
+            "<p style='padding:15px;'>No users found.</p>";
         return;
     }
 
     users.forEach((user) => {
         const userDiv = document.createElement("div");
+
         userDiv.className = "user-card";
 
-        if (selectedUser && selectedUser._id.toString() === user._id.toString()) {
+        if (
+            selectedUser &&
+            selectedUser._id.toString() === user._id.toString()
+        ) {
             userDiv.classList.add("selected");
         }
 
@@ -1033,23 +1046,33 @@ function displayUsers(users) {
 
         userDiv.innerHTML = `
             <div class="user-card-top">
-                <div class="user-name">👤 ${escapeHtml(user.username)}</div>
-                <span class="unread-badge" ${unreadCount > 0 ? "" : "hidden"}
-                    aria-label="${unreadCount} unread messages">
-                    ${unreadCount > 99 ? "99+" : unreadCount}
-                </span>
+                <div class="user-name">
+                    👤 ${escapeHtml(user.username)}
+                </div>
+
+                <span
+                    class="unread-badge"
+                    ${unreadCount > 0 ? "" : "hidden"}
+                    aria-label="${unreadCount} unread messages"
+                >${unreadCount > 99 ? "99+" : unreadCount}</span>
             </div>
-            <div class="user-email">${escapeHtml(user.email)}</div>
+
+            <div class="user-email">
+                ${escapeHtml(user.email)}
+            </div>
+
             <div class="user-status ${isOnline ? "online" : "offline"}">
                 ${isOnline ? "🟢 Online" : "⚫ Offline"}
             </div>
         `;
 
-        userDiv.addEventListener("click", () => selectUser(user));
+        userDiv.addEventListener("click", () => {
+            selectUser(user);
+        });
+
         userList.appendChild(userDiv);
     });
 }
-
 function getFilteredUsers() {
     const search = document.getElementById("userSearch").value.toLowerCase().trim();
 
