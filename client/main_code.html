@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real-Time Chat</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; background: #f4f4f4; }
+button { cursor: pointer; }
+.auth-container { max-width: 450px; margin: 50px auto; padding: 30px; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); }
+.auth-container h1 { text-align: center; }
+.auth-container input { width: 100%; padding: 12px; margin: 6px 0; border: 1px solid #ccc; border-radius: 6px; }
+.auth-container button { width: 100%; padding: 12px; margin-top: 8px; border: none; border-radius: 6px; }
+#chatApp { display: none; height: 100vh; }
+.sidebar { width: 320px; background: white; border-right: 1px solid #ddd; display: flex; flex-direction: column; flex-shrink: 0; }
+.sidebar-header { padding: 20px; border-bottom: 1px solid #ddd; }
+.sidebar-header h2 { margin: 0 0 10px; }
+.search-box { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+#userList { flex: 1; overflow-y: auto; }
+.user-card { padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; }
+.user-card:hover { background: #f5f5f5; }
+.user-card.selected { background: #e9e9e9; }
+.user-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.user-name { font-weight: bold; overflow-wrap: anywhere; }
+.unread-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: #e5484d; color: white; font-size: 12px; font-weight: bold; flex-shrink: 0; }
+.unread-badge[hidden] { display: none; }
+.user-email { font-size: 13px; color: #777; margin-top: 4px; overflow-wrap: anywhere; }
+.user-status { font-size: 12px; margin-top: 6px; }
+.online { color: green; }
+.offline { color: #999; }
+.sidebar-footer { padding: 15px; border-top: 1px solid #ddd; }
+.logout-button { width: 100%; padding: 10px; border: none; border-radius: 6px; }
+.chat-container { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chat-header { min-height: 75px; background: white; border-bottom: 1px solid #ddd; padding: 15px 20px; }
+.chat-header h3 { margin: 0; }
+.chat-header p { margin: 5px 0 0; color: #777; font-size: 13px; }
+#typingIndicator { min-height: 15px; margin-top: 3px; color: #777; font-size: 12px; font-style: italic; }
+#messages { flex: 1; overflow-y: auto; padding: 20px; }
+.message-row { display: flex; margin-bottom: 12px; }
+.message-row.sent { justify-content: flex-end; }
+.message-row.received { justify-content: flex-start; }
+.message-bubble { max-width: 65%; padding: 10px 14px; border-radius: 12px; overflow-wrap: anywhere; }
+.sent .message-bubble { background: #333; color: white; }
+.received .message-bubble { background: white; border: 1px solid #ddd; }
+.message-time { font-size: 10px; margin-top: 5px; opacity: 0.7; }
+.message-status { font-size: 10px; margin-top: 3px; opacity: 0.8; }
+.message-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 7px; flex-wrap: wrap; }
+.message-action-button { padding: 4px 7px; border: none; border-radius: 4px; background: rgba(128, 128, 128, 0.18); color: inherit; font-size: 11px; }
+.message-action-button:hover { background: rgba(128, 128, 128, 0.32); }
+.message-edited-label { display: inline-block; margin-top: 4px; font-size: 10px; font-style: italic; opacity: 0.7; }
+.message-pinned-label { display: inline-block; margin: 0 0 6px; padding: 3px 7px; border-radius: 5px; background: rgba(245, 158, 11, 0.18); color: inherit; font-size: 11px; font-weight: bold; }
+.deleted-message { font-style: italic; opacity: 0.75; }
+.reply-composer { display: none; align-items: center; gap: 10px; padding: 10px 15px; background: #eeeeee; border-top: 1px solid #ddd; }
+.reply-composer.active { display: flex; }
+.reply-composer-details { flex: 1; min-width: 0; }
+.reply-composer-title { font-size: 12px; font-weight: bold; margin-bottom: 3px; }
+.reply-composer-text { font-size: 13px; color: #555; overflow-wrap: anywhere; }
+.reply-cancel-button { border: none; border-radius: 5px; padding: 7px 10px; background: #ddd; flex-shrink: 0; }
+.reply-quote { padding: 7px 9px; margin-bottom: 8px; border-left: 3px solid #888; background: rgba(128, 128, 128, 0.16); border-radius: 4px; font-size: 12px; overflow-wrap: anywhere; }
+.reply-quote-title { font-weight: bold; margin-bottom: 3px; }
+.reply-quote-text { opacity: 0.85; }
+.message-input-area { display: flex; gap: 10px; padding: 15px; background: white; border-top: 1px solid #ddd; }
+#messageText { flex: 1; min-width: 0; padding: 12px; border: 1px solid #ccc; border-radius: 6px; outline: none; }
+#imageButton { padding: 10px 14px; border: 1px solid #ccc; border-radius: 6px; background: #f8f8f8; white-space: nowrap; }
+#imageButton:disabled { cursor: not-allowed; opacity: 0.55; }
+#imageFile { display: none; }
+.message-image { display: block; max-width: min(280px, 100%); max-height: 320px; width: auto; height: auto; object-fit: contain; border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
+.message-image-error { font-size: 12px; opacity: 0.75; }
+#sendButton { padding: 12px 20px; border: none; border-radius: 6px; }
+.empty-chat { height: 100%; display: flex; justify-content: center; align-items: center; color: #777; text-align: center; }
+@media (max-width: 700px) {
+    .sidebar { width: 220px; }
+    .message-bubble { max-width: 80%; }
+}
+@media (max-width: 450px) {
+    .sidebar { width: 125px; }
+    .user-card { padding: 9px; }
+    .sidebar-header { padding: 10px; }
+    .chat-header { padding: 12px; }
+    #messages { padding: 10px; }
+    .message-input-area { padding: 8px; }
+    .message-bubble { max-width: 90%; padding: 8px; }
+}
+</style>
+</head>
+<body>
+<div id="authContainer" class="auth-container">
+    <h1>Real-Time Chat</h1>
+    <h2>Login</h2>
+    <input type="email" id="loginEmail" placeholder="Email">
+    <input type="password" id="loginPassword" placeholder="Password">
+    <button onclick="loginUser()">Login</button>
+    <hr>
+    <h2>Register</h2>
+    <input type="text" id="registerUsername" placeholder="Username">
+    <input type="email" id="registerEmail" placeholder="Email">
+    <input type="password" id="registerPassword" placeholder="Password">
+    <button onclick="registerUser()">Register</button>
+    <p id="authResult"></p>
+</div>
+
+<div id="chatApp">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>Chats</h2>
+            <input type="text" id="userSearch" class="search-box" placeholder="Search users...">
+        </div>
+        <div id="userList"></div>
+        <div class="sidebar-footer">
+            <button class="logout-button" onclick="logoutUser()">Logout</button>
+        </div>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <h3 id="chatUsername">Select a user</h3>
+            <p id="chatEmail">Choose someone from your chats</p>
+            <div id="typingIndicator"></div>
+        </div>
+
+        <div id="messages">
+            <div class="empty-chat">
+                <div>
+                    <h2>Welcome to Real-Time Chat</h2>
+                    <p>Select a user to start chatting.</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="replyComposer" class="reply-composer">
+            <div class="reply-composer-details">
+                <div id="replyComposerTitle" class="reply-composer-title">Replying to message</div>
+                <div id="replyComposerText" class="reply-composer-text"></div>
+            </div>
+            <button type="button" id="cancelReplyButton" class="reply-cancel-button">Cancel</button>
+        </div>
+
+        <div class="message-input-area">
+            <input type="file" id="imageFile" accept="image/jpeg,image/png,image/webp,image/gif">
+            <button type="button" id="imageButton" onclick="chooseImage()" disabled title="Send an image (JPG, PNG, WEBP, GIF; max 5 MB)">Image</button>
+            <input type="text" id="messageText" placeholder="Type a message..." disabled>
+            <button id="sendButton" onclick="sendMessage()" disabled>Send</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<script>
+let socket = null;
+let allUsers = [];
+let selectedUser = null;
+let replyingTo = null;
+let onlineUsers = new Set();
+let unreadCounts = {};
+let typingTimer = null;
+let isTyping = false;
+const typingDelay = 800;
+
+const authContainer = document.getElementById("authContainer");
+const chatApp = document.getElementById("chatApp");
+const userList = document.getElementById("userList");
+const messagesContainer = document.getElementById("messages");
+const messageInput = document.getElementById("messageText");
+const sendButton = document.getElementById("sendButton");
+const imageButton = document.getElementById("imageButton");
+const imageFileInput = document.getElementById("imageFile");
+const replyComposer = document.getElementById("replyComposer");
+const replyComposerTitle = document.getElementById("replyComposerTitle");
+const replyComposerText = document.getElementById("replyComposerText");
+const cancelReplyButton = document.getElementById("cancelReplyButton");
+const typingIndicator = document.getElementById("typingIndicator");
+
+async function loginUser() {
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    if (!email || !password) {
+        document.getElementById("authResult").textContent = "Please enter email and password.";
+        return;
+    }
+
+    try {
+        const response = await fetch("http://localhost:5000/api/users/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            document.getElementById("authResult").textContent = data.message || "Login failed.";
+            return;
+        }
+
+        localStorage.setItem("token", data.token);
+        document.getElementById("authResult").textContent = "";
+        authContainer.style.display = "none";
+        chatApp.style.display = "flex";
+        connectSocket();
+    } catch (error) {
+        console.error("Login error:", error);
+        document.getElementById("authResult").textContent = "Server connection error.";
+    }
+}
+
+async function registerUser() {
+    const username = document.getElementById("registerUsername").value.trim();
+    const email = document.getElementById("registerEmail").value.trim();
+    const password = document.getElementById("registerPassword").value;
+
+    if (!username || !email || !password) {
+        document.getElementById("authResult").textContent = "Please fill all registration fields.";
+        return;
+    }
+
+    try {
+        const response = await fetch("http://localhost:5000/api/users/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, email, password })
+        });
+
+        const data = await response.json();
+        document.getElementById("authResult").textContent = data.message || "Registration complete.";
+
+        if (response.ok) {
+            document.getElementById("loginEmail").value = email;
+            document.getElementById("loginPassword").value = password;
+        }
+    } catch (error) {
+        console.error("Registration error:", error);
+        document.getElementById("authResult").textContent = "Server connection error.";
+    }
+}
+
+function connectSocket() {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    if (socket) socket.disconnect();
+
+    socket = io("http://localhost:5000", { auth: { token } });
+
+    socket.on("connect", () => {
+        console.log("Socket connected:", socket.id);
+        loadUsers();
+    });
+
+    socket.on("unreadCounts", (counts) => {
+        unreadCounts = counts || {};
+        displayUsers(getFilteredUsers());
+    });
+
+    socket.on("onlineUsers", (data) => {
+        onlineUsers = new Set((data.users || []).map(id => id.toString()));
+        displayUsers(getFilteredUsers());
+    });
+
+    socket.on("userOnline", (data) => {
+        onlineUsers.add(data.userId.toString());
+        displayUsers(getFilteredUsers());
+    });
+
+    socket.on("userOffline", (data) => {
+        onlineUsers.delete(data.userId.toString());
+        displayUsers(getFilteredUsers());
+    });
+
+    socket.on("userTyping", (data) => {
+        if (selectedUser && data.userId.toString() === selectedUser._id.toString()) {
+            typingIndicator.textContent = data.username + " is typing...";
+        }
+    });
+
+    socket.on("userStoppedTyping", (data) => {
+        if (selectedUser && data.userId.toString() === selectedUser._id.toString()) {
+            typingIndicator.textContent = "";
+        }
+    });
+
+    socket.on("connect_error", (error) => {
+        console.error("Socket connection error:", error.message);
+    });
+
+    socket.on("disconnect", () => {
+        console.log("Socket disconnected");
+        stopTyping();
+        typingIndicator.textContent = "";
+    });
+
+    socket.on("newMessage", (data) => {
+        const senderId = data.sender.toString();
+
+        if (selectedUser && senderId === selectedUser._id.toString()) {
+            displayMessage(data, false);
+            typingIndicator.textContent = "";
+
+            socket.emit("messageDelivered", { messageId: data._id });
+            socket.emit("messageRead", { messageId: data._id });
+
+            delete unreadCounts[senderId];
+            displayUsers(getFilteredUsers());
+        } else {
+            unreadCounts[senderId] = (unreadCounts[senderId] || 0) + 1;
+            displayUsers(getFilteredUsers());
+            socket.emit("messageDelivered", { messageId: data._id });
+        }
+    });
+
+    socket.on("messageSent", (data) => {
+        if (selectedUser && data.receiver.toString() === selectedUser._id.toString()) {
+            displayMessage(data, true);
+        }
+    });
+
+    socket.on("messageDelivered", (data) => {
+        const row = findMessageRow(data.messageId);
+        if (!row) return;
+
+        const status = row.querySelector(".message-status");
+        if (status) status.textContent = "✓✓ Delivered";
+    });
+
+    socket.on("messageRead", (data) => {
+        const row = findMessageRow(data.messageId);
+        if (!row) return;
+
+        const status = row.querySelector(".message-status");
+        if (status) status.textContent = "✓✓ Read";
+    });
+
+    socket.on("messageEdited", (data) => {
+        const row = findMessageRow(data.messageId);
+        if (!row) return;
+
+        const text = row.querySelector(".message-content");
+        if (text) {
+            text.textContent = data.message;
+            text.classList.remove("deleted-message");
+        }
+
+        let editedLabel = row.querySelector(".message-edited-label");
+
+        if (!editedLabel) {
+            editedLabel = document.createElement("div");
+            editedLabel.className = "message-edited-label";
+
+            const bubble = row.querySelector(".message-bubble");
+            const time = bubble ? bubble.querySelector(".message-time") : null;
+
+            if (time) time.insertAdjacentElement("beforebegin", editedLabel);
+            else if (bubble) bubble.appendChild(editedLabel);
+        }
+
+        if (editedLabel) editedLabel.textContent = "Edited";
+    });
+
+    socket.on("messageDeleted", (data) => {
+        const row = findMessageRow(data.messageId);
+        if (!row) return;
+
+        const text = row.querySelector(".message-content");
+        if (text) {
+            text.textContent = data.message || "This message was deleted.";
+            text.classList.add("deleted-message");
+        }
+
+        const image = row.querySelector(".message-image");
+        if (image) image.remove();
+
+        row.querySelectorAll(".message-actions").forEach(actions => actions.remove());
+
+        const pinnedLabel = row.querySelector(".message-pinned-label");
+        if (pinnedLabel) pinnedLabel.remove();
+
+        row.dataset.isPinned = "false";
+
+        const editedLabel = row.querySelector(".message-edited-label");
+        if (editedLabel) editedLabel.remove();
+
+        const status = row.querySelector(".message-status");
+        if (status) status.remove();
+    });
+
+    // Phase 24: update pin state in real time.
+    socket.on("messagePinUpdated", (data) => {
+        if (!data || !data.messageId) return;
+        const row = findMessageRow(data.messageId);
+        if (row) updatePinUI(row, data);
+    });
+
+    socket.on("messageError", (data) => {
+        console.error("Message error:", data);
+        alert(data.message || "Message operation failed.");
+    });
+}
+
+function findMessageRow(messageId) {
+    const rows = messagesContainer.querySelectorAll("[data-message-id]");
+
+    for (const row of rows) {
+        if (row.dataset.messageId === String(messageId)) return row;
+    }
+
+    return null;
+}
+
+async function loadUsers() {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+        const response = await fetch("http://localhost:5000/api/users", {
+            method: "GET",
+            headers: { "Authorization": "Bearer " + token }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            console.error("Load users failed:", data);
+            return;
+        }
+
+        allUsers = data.data || [];
+        displayUsers(getFilteredUsers());
+    } catch (error) {
+        console.error("Could not load users:", error);
+    }
+}
+
+function displayUsers(users) {
+    userList.innerHTML = "";
+
+    if (!users || users.length === 0) {
+        userList.innerHTML = "<p style='padding:15px;'>No users found.</p>";
+        return;
+    }
+
+    users.forEach((user) => {
+        const userDiv = document.createElement("div");
+        userDiv.className = "user-card";
+
+        if (selectedUser && selectedUser._id.toString() === user._id.toString()) {
+            userDiv.classList.add("selected");
+        }
+
+        const userId = user._id.toString();
+        const isOnline = onlineUsers.has(userId);
+        const unreadCount = unreadCounts[userId] || 0;
+
+        userDiv.innerHTML = `
+            <div class="user-card-top">
+                <div class="user-name">👤 ${escapeHtml(user.username)}</div>
+                <span class="unread-badge" ${unreadCount > 0 ? "" : "hidden"}
+                    aria-label="${unreadCount} unread messages">
+                    ${unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+            </div>
+            <div class="user-email">${escapeHtml(user.email)}</div>
+            <div class="user-status ${isOnline ? "online" : "offline"}">
+                ${isOnline ? "🟢 Online" : "⚫ Offline"}
+            </div>
+        `;
+
+        userDiv.addEventListener("click", () => selectUser(user));
+        userList.appendChild(userDiv);
+    });
+}
+
+function getFilteredUsers() {
+    const search = document.getElementById("userSearch").value.toLowerCase().trim();
+
+    if (!search) return allUsers;
+
+    return allUsers.filter(user =>
+        (user.username || "").toLowerCase().includes(search)
+    );
+}
+
+document.getElementById("userSearch").addEventListener("input", () => {
+    displayUsers(getFilteredUsers());
+});
+
+async function selectUser(user) {
+    stopTyping();
+    cancelReply();
+    typingIndicator.textContent = "";
+    selectedUser = user;
+
+    delete unreadCounts[user._id.toString()];
+
+    document.getElementById("chatUsername").textContent = user.username;
+
+    const isOnline = onlineUsers.has(user._id.toString());
+    document.getElementById("chatEmail").textContent = isOnline ? "🟢 Online" : "⚫ Offline";
+
+    messageInput.disabled = false;
+    sendButton.disabled = false;
+    imageButton.disabled = false;
+
+    displayUsers(getFilteredUsers());
+    await loadMessages(user._id);
+
+    if (selectedUser && selectedUser._id.toString() === user._id.toString()) {
+        markMessagesAsRead(user._id);
+    }
+}
+
+async function loadMessages(userId) {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    messagesContainer.innerHTML = "";
+
+    try {
+        const response = await fetch("http://localhost:5000/api/messages/" + userId, {
+            method: "GET",
+            headers: { "Authorization": "Bearer " + token }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            console.error("Load messages failed:", data);
+            return;
+        }
+
+        if (!selectedUser || selectedUser._id.toString() !== userId.toString()) return;
+
+        const messages = data.data || [];
+
+        if (messages.length === 0) {
+            messagesContainer.innerHTML = `
+                <div class="empty-chat">
+                    <div>
+                        <h2>No messages yet</h2>
+                        <p>Send a message to start the conversation.</p>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        messages.forEach(message => {
+            const isSent = message.sender.toString() === getCurrentUserId();
+            displayMessage(message, isSent);
+        });
+
+        scrollMessagesToBottom();
+    } catch (error) {
+        console.error("Could not load messages:", error);
+    }
+}
+
+function markMessagesAsRead(userId) {
+    if (!socket || !socket.connected) return;
+
+    if (!selectedUser || selectedUser._id.toString() !== userId.toString()) return;
+
+    const rows = messagesContainer.querySelectorAll(".message-row.received[data-message-id]");
+
+    rows.forEach(row => {
+        socket.emit("messageRead", { messageId: row.dataset.messageId });
+    });
+}
+
+function chooseImage() {
+    if (!selectedUser) {
+        alert("Please select a user first.");
+        return;
+    }
+
+    imageFileInput.click();
+}
+
+imageFileInput.addEventListener("change", async () => {
+    const file = imageFileInput.files && imageFileInput.files[0];
+    if (!file) return;
+
+    const resetPicker = () => {
+        imageFileInput.value = "";
+    };
+
+    if (!selectedUser) {
+        alert("Please select a user first.");
+        resetPicker();
+        return;
+    }
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+    if (!allowedTypes.includes(file.type)) {
+        alert("Choose a JPG, PNG, WEBP, or GIF image.");
+        resetPicker();
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        alert("Image must be 5 MB or smaller.");
+        resetPicker();
+        return;
+    }
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        alert("Please log in again.");
+        resetPicker();
+        return;
+    }
+
+    const receiverId = selectedUser._id.toString();
+    const formData = new FormData();
+    formData.append("image", file);
+    formData.append("receiver", receiverId);
+
+    imageButton.disabled = true;
+    imageButton.textContent = "Uploading...";
+
+    try {
+        const response = await fetch("http://localhost:5000/api/messages/image", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + token },
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Image upload failed.");
+        }
+
+        if (selectedUser && selectedUser._id.toString() === receiverId) {
+            displayMessage(result.data, true);
+        }
+
+        console.log("Image sent successfully:", result.data);
+    } catch (error) {
+        console.error("Image upload error:", error);
+        alert(error.message || "Could not send image.");
+    } finally {
+        resetPicker();
+        imageButton.disabled = !selectedUser;
+        imageButton.textContent = "Image";
+    }
+});
+
+function startReply(message) {
+    if (!message || !message._id || message.isDeleted) return;
+
+    replyingTo = message;
+
+    const senderId = String(message.sender);
+    const currentUserId = String(getCurrentUserId());
+
+    const senderName = senderId === currentUserId
+        ? "yourself"
+        : (message.senderUsername || (selectedUser ? selectedUser.username : "user"));
+
+    let previewText = message.messageType === "image" ? "Image" : (message.message || "");
+    previewText = previewText.slice(0, 300);
+
+    replyComposerTitle.textContent = "Replying to " + senderName;
+    replyComposerText.textContent = previewText;
+    replyComposer.classList.add("active");
+    messageInput.focus();
+}
+
+function cancelReply() {
+    replyingTo = null;
+    replyComposer.classList.remove("active");
+    replyComposerTitle.textContent = "Replying to message";
+    replyComposerText.textContent = "";
+}
+
+cancelReplyButton.addEventListener("click", cancelReply);
+
+function sendMessage() {
+    const message = messageInput.value.trim();
+
+    if (!socket || !socket.connected) {
+        alert("Socket is not connected.");
+        return;
+    }
+
+    if (!selectedUser) {
+        alert("Please select a user.");
+        return;
+    }
+
+    if (!message) return;
+
+    stopTyping();
+    typingIndicator.textContent = "";
+
+    socket.emit("sendMessage", {
+        receiver: selectedUser._id,
+        message,
+        replyTo: replyingTo ? replyingTo._id : null
+    });
+
+    cancelReply();
+    messageInput.value = "";
+}
+
+messageInput.addEventListener("input", () => {
+    if (!selectedUser || !socket || !socket.connected) return;
+
+    const message = messageInput.value.trim();
+
+    if (!message) {
+        stopTyping();
+        return;
+    }
+
+    if (!isTyping) {
+        isTyping = true;
+        socket.emit("typingStart", { receiver: selectedUser._id });
+    }
+
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(stopTyping, typingDelay);
+});
+
+function stopTyping() {
+    clearTimeout(typingTimer);
+    typingTimer = null;
+
+    if (isTyping && socket && socket.connected && selectedUser) {
+        socket.emit("typingStop", { receiver: selectedUser._id });
+    }
+
+    isTyping = false;
+}
+
+messageInput.addEventListener("blur", stopTyping);
+
+messageInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        sendMessage();
+    }
+});
+
+function updatePinUI(row, data) {
+    const isPinned = Boolean(data.isPinned);
+    row.dataset.isPinned = isPinned ? "true" : "false";
+
+    const bubble = row.querySelector(".message-bubble");
+    const text = row.querySelector(".message-content");
+
+    if (!bubble || !text) return;
+
+    let label = row.querySelector(".message-pinned-label");
+
+    if (isPinned) {
+        if (!label) {
+            label = document.createElement("div");
+            label.className = "message-pinned-label";
+            label.setAttribute("aria-label", "Pinned message");
+            bubble.insertBefore(label, text);
+        }
+
+        label.textContent = "📌 Pinned";
+    } else if (label) {
+        label.remove();
+    }
+
+    const pinButton = row.querySelector(".pin-message-button");
+
+    if (pinButton) {
+        pinButton.textContent = isPinned ? "📌 Unpin" : "📌 Pin";
+        pinButton.title = isPinned ? "Unpin this message" : "Pin this message";
+        pinButton.setAttribute("aria-pressed", isPinned ? "true" : "false");
+    }
+}
+
+function addPinControls(row, bubble, message) {
+    if (!message || !message._id || message.isDeleted) return;
+
+    row.dataset.isPinned = message.isPinned ? "true" : "false";
+
+    if (message.isPinned) {
+        const text = bubble.querySelector(".message-content");
+
+        if (text) {
+            const label = document.createElement("div");
+            label.className = "message-pinned-label";
+            label.textContent = "📌 Pinned";
+            label.setAttribute("aria-label", "Pinned message");
+            bubble.insertBefore(label, text);
+        }
+    }
+
+    let actions = bubble.querySelector(".message-actions");
+
+    if (!actions) {
+        actions = document.createElement("div");
+        actions.className = "message-actions";
+        bubble.appendChild(actions);
+    }
+
+    const pinButton = document.createElement("button");
+    pinButton.type = "button";
+    pinButton.className = "message-action-button pin-message-button";
+    pinButton.textContent = message.isPinned ? "📌 Unpin" : "📌 Pin";
+    pinButton.title = message.isPinned ? "Unpin this message" : "Pin this message";
+    pinButton.setAttribute("aria-pressed", message.isPinned ? "true" : "false");
+
+    pinButton.addEventListener("click", () => {
+        if (!socket || !socket.connected) {
+            alert("Socket is not connected.");
+            return;
+        }
+
+        const nextPinState = row.dataset.isPinned !== "true";
+
+        socket.emit("togglePinMessage", {
+            messageId: message._id.toString(),
+            isPinned: nextPinState
+        });
+    });
+
+    actions.appendChild(pinButton);
+}
+
+function displayMessage(message, isSent) {
+    const empty = messagesContainer.querySelector(".empty-chat");
+    if (empty) messagesContainer.innerHTML = "";
+
+    if (message._id && findMessageRow(message._id)) return;
+
+    const row = document.createElement("div");
+    row.className = "message-row " + (isSent ? "sent" : "received");
+
+    if (message._id) row.dataset.messageId = message._id.toString();
+
+    const bubble = document.createElement("div");
+    bubble.className = "message-bubble";
+
+    if (message.replyTo && message.replyToPreview) {
+        const quote = document.createElement("div");
+        quote.className = "reply-quote";
+
+        const quoteTitle = document.createElement("div");
+        quoteTitle.className = "reply-quote-title";
+        quoteTitle.textContent = "↩ Replying to";
+
+        const quoteText = document.createElement("div");
+        quoteText.className = "reply-quote-text";
+        quoteText.textContent = message.replyToPreview;
+
+        quote.appendChild(quoteTitle);
+        quote.appendChild(quoteText);
+        bubble.appendChild(quote);
+    }
+
+    if (message.messageType === "image" && message.imageUrl && !message.isDeleted) {
+        const image = document.createElement("img");
+        image.className = "message-image";
+        image.alt = "Shared image";
+        image.loading = "lazy";
+
+        const imagePath = message.imageUrl;
+        image.src = imagePath.startsWith("http")
+            ? imagePath
+            : "http://localhost:5000" + imagePath;
+
+        image.addEventListener("click", () => {
+            window.open(image.src, "_blank", "noopener,noreferrer");
+        });
+
+        image.addEventListener("error", () => {
+            image.remove();
+
+            const errorText = document.createElement("div");
+            errorText.className = "message-image-error";
+            errorText.textContent = "Image could not be loaded.";
+            bubble.insertBefore(errorText, text);
+        });
+
+        bubble.appendChild(image);
+    }
+
+    const text = document.createElement("div");
+    text.className = "message-content";
+
+    text.textContent = message.isDeleted
+        ? "This message was deleted."
+        : (message.messageType === "image" ? (message.message || "Image") : (message.message || ""));
+
+    if (message.isDeleted) text.classList.add("deleted-message");
+
+    bubble.appendChild(text);
+
+    if (message.isEdited && !message.isDeleted) {
+        const editedLabel = document.createElement("div");
+        editedLabel.className = "message-edited-label";
+        editedLabel.textContent = "Edited";
+        bubble.appendChild(editedLabel);
+    }
+
+    const time = document.createElement("div");
+    time.className = "message-time";
+
+    if (message.createdAt) time.textContent = formatTime(message.createdAt);
+
+    bubble.appendChild(time);
+
+    if (isSent && !message.isDeleted) {
+        const status = document.createElement("div");
+        status.className = "message-status";
+
+        if (message.status === "read") status.textContent = "✓✓ Read";
+        else if (message.status === "delivered") status.textContent = "✓✓ Delivered";
+        else status.textContent = "✓ Sent";
+
+        bubble.appendChild(status);
+    }
+
+    if (message._id && !message.isDeleted) {
+        const replyActions = document.createElement("div");
+        replyActions.className = "message-actions";
+
+        const replyButton = document.createElement("button");
+        replyButton.type = "button";
+        replyButton.className = "message-action-button";
+        replyButton.textContent = "↩ Reply";
+        replyButton.addEventListener("click", () => startReply(message));
+
+        replyActions.appendChild(replyButton);
+        bubble.appendChild(replyActions);
+    }
+
+    if (isSent && message._id && !message.isDeleted) {
+        const actions = document.createElement("div");
+        actions.className = "message-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "message-action-button";
+        editButton.textContent = "Edit";
+
+        if (message.messageType === "image") editButton.style.display = "none";
+
+        editButton.addEventListener("click", () => {
+            const currentText = text.textContent;
+            const editedText = prompt("Edit your message:", currentText);
+
+            if (editedText === null) return;
+
+            const cleanText = editedText.trim();
+
+            if (!cleanText) {
+                alert("Message cannot be empty.");
+                return;
+            }
+
+            if (cleanText === currentText) return;
+
+            if (cleanText.length > 5000) {
+                alert("Messages cannot exceed 5000 characters.");
+                return;
+            }
+
+            if (!socket || !socket.connected) {
+                alert("Socket is not connected.");
+                return;
+            }
+
+            socket.emit("editMessage", {
+                messageId: message._id,
+                newMessage: cleanText
+            });
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "message-action-button";
+        deleteButton.textContent = "Delete";
+
+        deleteButton.addEventListener("click", () => {
+            if (!confirm("Delete this message for both participants?")) return;
+
+            if (!socket || !socket.connected) {
+                alert("Socket is not connected.");
+                return;
+            }
+
+            socket.emit("deleteMessage", { messageId: message._id });
+        });
+
+        actions.appendChild(editButton);
+        actions.appendChild(deleteButton);
+        bubble.appendChild(actions);
+    }
+
+    // Phase 24: show pin status and controls.
+    addPinControls(row, bubble, message);
+
+    row.appendChild(bubble);
+    messagesContainer.appendChild(row);
+    scrollMessagesToBottom();
+}
+
+function formatTime(date) {
+    return new Date(date).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+function scrollMessagesToBottom() {
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function getCurrentUserId() {
+    const token = localStorage.getItem("token");
+    if (!token) return null;
+
+    try {
+        const payload = JSON.parse(atob(token.split(".")[1]));
+        return payload.id.toString();
+    } catch (error) {
+        console.error("Could not decode token:", error);
+        return null;
+    }
+}
+
+function escapeHtml(value) {
+    const div = document.createElement("div");
+    div.textContent = value || "";
+    return div.innerHTML;
+}
+
+function logoutUser() {
+    stopTyping();
+    cancelReply();
+    typingIndicator.textContent = "";
+
+    if (socket) {
+        socket.disconnect();
+        socket = null;
+    }
+
+    localStorage.removeItem("token");
+    allUsers = [];
+    selectedUser = null;
+    onlineUsers.clear();
+    unreadCounts = {};
+
+    userList.innerHTML = "";
+    messagesContainer.innerHTML = "";
+
+    authContainer.style.display = "block";
+    chatApp.style.display = "none";
+
+    document.getElementById("loginPassword").value = "";
+    messageInput.value = "";
+    messageInput.disabled = true;
+    sendButton.disabled = true;
+    imageButton.disabled = true;
+    imageButton.textContent = "Image";
+    imageFileInput.value = "";
+
+    document.getElementById("chatUsername").textContent = "Select a user";
+    document.getElementById("chatEmail").textContent = "Choose someone from your chats";
+}
+</script>
+</body>
+</html>
