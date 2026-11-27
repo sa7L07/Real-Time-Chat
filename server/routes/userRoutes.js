@@ -158,17 +158,30 @@ router.get("/profile", protect, async (req, res) => {
 
 // ==================== EXPORT ====================
 
-// ==================== GET ALL USERS ====================
+// ==================== SEARCH USERS ====================
 
 router.get("/", protect, async (req, res) => {
-
     try {
+        const search = (req.query.search || "").trim();
+
+        // Do not show users when the search box is empty
+        if (!search) {
+            return res.status(200).json({
+                message: "Enter a username to search",
+                data: []
+            });
+        }
+
+        // Escape special regex characters
+        const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
         const users = await User.find({
-            _id: { $ne: req.user.id }
+            _id: { $ne: req.user.id },
+            username: { $regex: safeSearch, $options: "i" }
         })
-        .select("-password")
-        .sort({ username: 1 });
+        .select("_id username email")
+        .sort({ username: 1 })
+        .limit(20);
 
         res.status(200).json({
             message: "Users retrieved successfully",
@@ -176,15 +189,12 @@ router.get("/", protect, async (req, res) => {
         });
 
     } catch (error) {
-
         console.error(error);
 
         res.status(500).json({
-            message: "Server error while retrieving users"
+            message: "Server error while searching users"
         });
-
     }
-
 });
 
 module.exports = router;
