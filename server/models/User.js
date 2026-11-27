@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
@@ -6,7 +7,8 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
-      trim: true
+      trim: true,
+      lowercase: true
     },
 
     email: {
@@ -20,6 +22,17 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true
+    },
+
+    dob: {
+      type: Date,
+      required: true
+    },
+
+    gender: {
+      type: String,
+      required: true,
+      enum: ["Male", "Female", "Other", "Prefer not to say"]
     }
   },
   {

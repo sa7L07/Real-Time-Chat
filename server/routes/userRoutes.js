@@ -9,36 +9,86 @@ const router = express.Router();
 
 // ==================== REGISTER ====================
 
+
 router.post("/register", async (req, res) => {
     try {
+        const { username, email, password, dob, gender } = req.body;
 
-        const { username, email, password } = req.body;
-
-        if (!username || !email || !password) {
+        if (!username || !email || !password || !dob || !gender) {
             return res.status(400).json({
-                message: "Username, email and password are required"
+                message: "All fields are required"
             });
         }
 
+        const cleanUsername = username.trim().toLowerCase();
+        const cleanEmail = email.trim().toLowerCase();
+
+        if (cleanUsername.length < 3) {
+            return res.status(400).json({
+                message: "Username must contain at least 3 characters"
+            });
+        }
+
+        // Password strength validation
+        const strongPassword =
+            /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+
+        if (!strongPassword.test(password)) {
+            return res.status(400).json({
+                message: "Password must be at least 8 characters and include uppercase, lowercase, number and special character"
+            });
+        }
+
+        // Validate date of birth
+        const birthDate = new Date(dob);
+
+        if (isNaN(birthDate.getTime()) || birthDate >= new Date()) {
+            return res.status(400).json({
+                message: "Please enter a valid date of birth"
+            });
+        }
+
+        const allowedGenders = [
+            "Male",
+            "Female",
+            "Other",
+            "Prefer not to say"
+        ];
+
+        if (!allowedGenders.includes(gender)) {
+            return res.status(400).json({
+                message: "Invalid gender selection"
+            });
+        }
+
+        // Check duplicate username or email
         const existingUser = await User.findOne({
             $or: [
-                { username },
-                { email }
+                { username: cleanUsername },
+                { email: cleanEmail }
             ]
         });
 
         if (existingUser) {
+            if (existingUser.username === cleanUsername) {
+                return res.status(409).json({
+                    message: "Username already taken"
+                });
+            }
+
             return res.status(409).json({
-                message: "Username or email already exists"
+                message: "Email already registered"
             });
         }
 
-        const hashedPassword = await bcrypt.hash(password, 10);
+        const hashedPassword = await bcrypt.hash(password, 12);
 
         const user = await User.create({
-            username,
-            email,
-            password: hashedPassword
+            username: cleanUsername,
+            email: cleanEmail,
+            password: hashedPassword,
+            dob: birthDate,
+            gender
         });
 
         res.status(201).json({
@@ -46,19 +96,28 @@ router.post("/register", async (req, res) => {
             user: {
                 id: user._id,
                 username: user.username,
-                email: user.email
+                email: user.email,
+                dob: user.dob,
+                gender: user.gender
             }
         });
 
     } catch (error) {
+        console.error("Registration error:", error);
 
-        console.error(error);
+        // Handles duplicate database index errors
+        if (error.code === 11000) {
+            return res.status(409).json({
+                message: "Username or email already exists"
+            });
+        }
 
         res.status(500).json({
             message: "Server error during registration"
         });
     }
 });
+
 
 
 // ==================== LOGIN ====================
