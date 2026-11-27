@@ -156,7 +156,7 @@ let unreadCounts = {};
 let typingTimer = null;
 let isTyping = false;
 const typingDelay = 800;
-
+const API_BASE = "https://veyloq.onrender.com";
 const authContainer = document.getElementById("authContainer");
 const chatApp = document.getElementById("chatApp");
 const userList = document.getElementById("userList");
@@ -181,7 +181,7 @@ async function loginUser() {
     }
 
     try {
-        const response = await fetch("http://localhost:5000/api/users/login", {
+        const response = await fetch(API_BASE + "/api/users/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, password })
@@ -216,7 +216,7 @@ async function registerUser() {
     }
 
     try {
-        const response = await fetch("http://localhost:5000/api/users/register", {
+        const response = await fetch(API_BASE + "/api/users/register", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ username, email, password })
@@ -241,7 +241,7 @@ function connectSocket() {
 
     if (socket) socket.disconnect();
 
-    socket = io("http://localhost:5000", { auth: { token } });
+    socket = io(API_BASE, { auth: { token } });
 
     socket.on("connect", () => {
         console.log("Socket connected:", socket.id);
@@ -412,7 +412,7 @@ async function loadUsers() {
     if (!token) return;
 
     try {
-        const response = await fetch("http://localhost:5000/api/users", {
+        const response = await fetch(API_BASE + "/api/users", {
             method: "GET",
             headers: { "Authorization": "Bearer " + token }
         });
@@ -516,7 +516,7 @@ async function loadMessages(userId) {
     messagesContainer.innerHTML = "";
 
     try {
-        const response = await fetch("http://localhost:5000/api/messages/" + userId, {
+        const response = await fetch(API_BASE + "/api/messages/" + userId, {
             method: "GET",
             headers: { "Authorization": "Bearer " + token }
         });
@@ -621,7 +621,7 @@ imageFileInput.addEventListener("change", async () => {
     imageButton.textContent = "Uploading...";
 
     try {
-        const response = await fetch("http://localhost:5000/api/messages/image", {
+        const response = await fetch(API_BASE + "/api/messages/image", {
             method: "POST",
             headers: { "Authorization": "Bearer " + token },
             body: formData
@@ -866,8 +866,8 @@ function displayMessage(message, isSent) {
 
         const imagePath = message.imageUrl;
         image.src = imagePath.startsWith("http")
-            ? imagePath
-            : "http://localhost:5000" + imagePath;
+    ? imagePath
+    : API_BASE + imagePath;
 
         image.addEventListener("click", () => {
             window.open(image.src, "_blank", "noopener,noreferrer");
