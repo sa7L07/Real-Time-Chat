@@ -219,6 +219,89 @@ input, textarea {
     border-color: var(--primary);
 }
 
+.requests-section {
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--border);
+    max-height: 220px;
+    overflow-y: auto;
+    flex-shrink: 0;
+}
+
+.requests-section h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--primary-dark);
+}
+
+.friends-section {
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--border);
+    max-height: 250px;
+    overflow-y: auto;
+    flex-shrink: 0;
+}
+
+.friends-section h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--primary-dark);
+}
+
+.friend-card {
+    padding: 10px;
+    margin-bottom: 6px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.friend-card:hover {
+    background: var(--primary-soft);
+}
+
+.friend-card.selected {
+    background: var(--primary-soft);
+    border-left: 3px solid var(--primary);
+}
+
+.request-card {
+    padding: 9px;
+    margin-bottom: 8px;
+    background: #f8f6ff;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.request-name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.request-actions {
+    display: flex;
+    gap: 7px;
+}
+
+.request-actions button {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.accept-request {
+    background: #e5f7ef;
+    color: #29956c;
+}
+
+.reject-request {
+    background: #fff0f1;
+    color: #d66b7c;
+}
+
 #userList {
     flex: 1;
     min-height: 0;
@@ -726,7 +809,21 @@ input, textarea {
             <h2>Chats</h2>
             <input type="text" id="userSearch" class="search-box" placeholder="Search users...">
         </div>
-        <div id="userList"></div>
+        <div class="requests-section">
+    <h3>Incoming Requests</h3>
+    <div id="incomingRequests">
+    <p>No pending requests.</p>
+</div>
+</div>
+
+<div class="friends-section">
+    <h3>Friends</h3>
+    <div id="friendsList">
+        <p>No friends yet.</p>
+    </div>
+</div>
+
+<div id="userList"></div>
         <div class="sidebar-footer">
             <button class="logout-button" onclick="logoutUser()">Logout</button>
         </div>
@@ -864,9 +961,11 @@ function connectSocket() {
     socket = io(API_BASE, { auth: { token } });
 
     socket.on("connect", () => {
-        console.log("Socket connected:", socket.id);
-        loadUsers();
-    });
+    console.log("Socket connected:", socket.id);
+    loadUsers();
+    loadIncomingRequests();
+    loadFriends();
+});
 
     socket.on("unreadCounts", (counts) => {
         unreadCounts = counts || {};
@@ -1025,6 +1124,152 @@ function findMessageRow(messageId) {
     }
 
     return null;
+}
+
+async function loadIncomingRequests() {
+    const token = localStorage.getItem("token");
+    const container = document.getElementById("incomingRequests");
+
+    if (!token) return;
+
+    try {
+        const response = await fetch(`${API_BASE}/api/friends/requests`, {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        const requests = await response.json();
+
+        if (!response.ok) {
+            throw new Error(requests.message || "Could not load requests.");
+        }
+
+        container.innerHTML = "";
+
+        if (requests.length === 0) {
+            container.innerHTML = "<p>No pending requests.</p>";
+            return;
+        }
+
+        requests.forEach(request => {
+            const card = document.createElement("div");
+            card.className = "request-card";
+
+            const name = document.createElement("div");
+            name.className = "request-name";
+            name.textContent = request.sender.username;
+
+            const actions = document.createElement("div");
+            actions.className = "request-actions";
+
+            const accept = document.createElement("button");
+            accept.className = "accept-request";
+            accept.textContent = "Accept";
+            accept.onclick = () => respondToRequest(request._id, "accept");
+
+            const reject = document.createElement("button");
+            reject.className = "reject-request";
+            reject.textContent = "Reject";
+            reject.onclick = () => respondToRequest(request._id, "reject");
+
+            actions.append(accept, reject);
+            card.append(name, actions);
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Incoming requests error:", error);
+        container.textContent = "Could not load requests.";
+    }
+}
+
+async function respondToRequest(requestId, action) {
+    const token = localStorage.getItem("token");
+
+    try {
+        const response = await fetch(
+            `${API_BASE}/api/friends/${action}/${requestId}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Request failed.");
+        }
+
+        await loadIncomingRequests();
+
+        if (action === "accept") {
+            alert("Friend request accepted!");
+        }
+
+    } catch (error) {
+        console.error("Friend request response error:", error);
+        alert(error.message);
+    }
+}
+
+async function loadFriends() {
+    const token = localStorage.getItem("token");
+    const container = document.getElementById("friendsList");
+
+    if (!token) return;
+
+    try {
+        const response = await fetch(`${API_BASE}/api/friends/friends`, {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        const friends = await response.json();
+
+        if (!response.ok) {
+            throw new Error(friends.message || "Could not load friends.");
+        }
+
+        container.innerHTML = "";
+
+        if (friends.length === 0) {
+            container.innerHTML = "<p>No friends yet.</p>";
+            return;
+        }
+
+        friends.forEach(friend => {
+            const card = document.createElement("div");
+            card.className = "friend-card";
+
+            if (selectedUser && selectedUser._id === friend._id) {
+                card.classList.add("selected");
+            }
+
+            const isOnline = onlineUsers.has(friend._id.toString());
+
+            card.innerHTML = `
+                <div>👤 ${escapeHtml(friend.username)}</div>
+                <div class="user-status ${isOnline ? "online" : "offline"}">
+                    ${isOnline ? "🟢 Online" : "⚫ Offline"}
+                </div>
+            `;
+
+            card.addEventListener("click", () => {
+                selectUser(friend);
+            });
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Load friends error:", error);
+        container.textContent = "Could not load friends.";
+    }
 }
 
 function loadUsers() {
