@@ -59,7 +59,7 @@ button:active {
     transform: scale(.97);
 }
 
-input, textarea {
+input, textarea , select {
     font-family: inherit;
     color: var(--text);
 }
@@ -150,6 +150,18 @@ input, textarea {
     outline: none;
     font-size: 14px;
     transition: .2s;
+}
+
+.auth-container select {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: white;
+    color: #333;
+    font-size: 14px;
+    outline: none;
 }
 
 .auth-container input:focus {
@@ -795,11 +807,34 @@ input, textarea {
     <input type="password" id="loginPassword" placeholder="Password">
     <button onclick="loginUser()">Login</button>
     <hr>
-    <h2>Register</h2>
-    <input type="text" id="registerUsername" placeholder="Username">
-    <input type="email" id="registerEmail" placeholder="Email">
-    <input type="password" id="registerPassword" placeholder="Password">
-    <button onclick="registerUser()">Register</button>
+    
+<h2>Register</h2>
+<input type="text" id="registerUsername" placeholder="Username" minlength="3" required>
+<input type="email" id="registerEmail" placeholder="Email" required>
+
+<label for="registerDob">Date of Birth</label>
+<input type="date" id="registerDob" required>
+
+<label for="registerGender">Gender</label>
+<select id="registerGender" required>
+    <option value="">Select gender</option>
+    <option value="Male">Male</option>
+    <option value="Female">Female</option>
+    <option value="Other">Other</option>
+    <option value="Prefer not to say">Prefer not to say</option>
+</select>
+
+<input
+    type="password"
+    id="registerPassword"
+    placeholder="Password"
+    minlength="8"
+    required
+>
+<p id="passwordStrength" style="font-size:12px;color:#9692a8;"></p>
+
+<button onclick="registerUser()">Register</button>
+
     <p id="authResult"></p>
 </div>
 
@@ -922,13 +957,53 @@ async function loginUser() {
     }
 }
 
+
+document.getElementById("registerPassword").addEventListener("input", function () {
+    const password = this.value;
+    const feedback = document.getElementById("passwordStrength");
+
+    const strong =
+        password.length >= 8 &&
+        /[A-Z]/.test(password) &&
+        /[a-z]/.test(password) &&
+        /[0-9]/.test(password) &&
+        /[^A-Za-z0-9]/.test(password);
+
+    feedback.textContent = password.length === 0
+        ? ""
+        : strong
+            ? "✓ Strong password"
+            : "Use 8+ characters with uppercase, lowercase, number and symbol.";
+
+    feedback.style.color = strong ? "#35ad83" : "#e66d7c";
+});
+
+
+
 async function registerUser() {
     const username = document.getElementById("registerUsername").value.trim();
     const email = document.getElementById("registerEmail").value.trim();
     const password = document.getElementById("registerPassword").value;
+    const dob = document.getElementById("registerDob").value;
+    const gender = document.getElementById("registerGender").value;
 
-    if (!username || !email || !password) {
-        document.getElementById("authResult").textContent = "Please fill all registration fields.";
+    const result = document.getElementById("authResult");
+
+    if (!username || !email || !password || !dob || !gender) {
+        result.textContent = "Please fill all registration fields.";
+        return;
+    }
+
+    const strongPassword =
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+
+    if (!strongPassword.test(password)) {
+        result.textContent = "Please enter a strong password.";
+        return;
+    }
+
+    if (new Date(dob) >= new Date()) {
+        result.textContent = "Please enter a valid date of birth.";
         return;
     }
 
@@ -936,21 +1011,35 @@ async function registerUser() {
         const response = await fetch(API_BASE + "/api/users/register", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, email, password })
+            body: JSON.stringify({
+                username,
+                email,
+                password,
+                dob,
+                gender
+            })
         });
 
         const data = await response.json();
-        document.getElementById("authResult").textContent = data.message || "Registration complete.";
+        result.textContent = data.message || "Registration complete.";
 
         if (response.ok) {
             document.getElementById("loginEmail").value = email;
-            document.getElementById("loginPassword").value = password;
+            document.getElementById("loginPassword").value = "";
+            document.getElementById("registerUsername").value = "";
+            document.getElementById("registerEmail").value = "";
+            document.getElementById("registerPassword").value = "";
+            document.getElementById("registerDob").value = "";
+            document.getElementById("registerGender").value = "";
+            document.getElementById("passwordStrength").textContent = "";
         }
+
     } catch (error) {
         console.error("Registration error:", error);
-        document.getElementById("authResult").textContent = "Server connection error.";
+        result.textContent = "Server connection error.";
     }
 }
+
 
 function connectSocket() {
     const token = localStorage.getItem("token");
@@ -972,19 +1061,22 @@ function connectSocket() {
         displayUsers(allUsers);
     });
 
-    socket.on("onlineUsers", (data) => {
-        onlineUsers = new Set((data.users || []).map(id => id.toString()));
-        displayUsers(allUsers);
-    });
+   socket.on("onlineUsers", (data) => {
+    onlineUsers = new Set((data.users || []).map(id => id.toString()));
+    displayUsers(allUsers);
+    loadFriends();
+});
 
     socket.on("userOnline", (data) => {
         onlineUsers.add(data.userId.toString());
         displayUsers(allUsers);
+        loadFriends();
     });
 
     socket.on("userOffline", (data) => {
         onlineUsers.delete(data.userId.toString());
         displayUsers(allUsers);
+        loadFriends();
     });
 
     socket.on("userTyping", (data) => {
@@ -1205,6 +1297,10 @@ async function respondToRequest(requestId, action) {
         }
 
         await loadIncomingRequests();
+
+if (action === "accept") {
+    await loadFriends();
+}
 
         if (action === "accept") {
             alert("Friend request accepted!");
