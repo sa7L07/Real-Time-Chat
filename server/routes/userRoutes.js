@@ -2,7 +2,7 @@ const express = require("express");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
-const protect = require("../Middleware/authMiddleware");
+const protect = require("../iddleware/authMiddleware");
 
 const router = express.Router();
 
@@ -158,13 +158,15 @@ router.get("/profile", protect, async (req, res) => {
 
 // ==================== EXPORT ====================
 
+// ==================== GET ALL USERS ====================
+
 // ==================== SEARCH USERS ====================
 
 router.get("/", protect, async (req, res) => {
     try {
         const search = (req.query.search || "").trim();
 
-        // Do not show users when the search box is empty
+        // Return no users if search is empty
         if (!search) {
             return res.status(200).json({
                 message: "Enter a username to search",

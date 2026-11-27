@@ -830,22 +830,22 @@ function connectSocket() {
 
     socket.on("unreadCounts", (counts) => {
         unreadCounts = counts || {};
-        displayUsers(getFilteredUsers());
+        displayUsers(allUsers);
     });
 
     socket.on("onlineUsers", (data) => {
         onlineUsers = new Set((data.users || []).map(id => id.toString()));
-        displayUsers(getFilteredUsers());
+        displayUsers(allUsers);
     });
 
     socket.on("userOnline", (data) => {
         onlineUsers.add(data.userId.toString());
-        displayUsers(getFilteredUsers());
+        displayUsers(allUsers);
     });
 
     socket.on("userOffline", (data) => {
         onlineUsers.delete(data.userId.toString());
-        displayUsers(getFilteredUsers());
+        displayUsers(allUsers);
     });
 
     socket.on("userTyping", (data) => {
@@ -881,10 +881,10 @@ function connectSocket() {
             socket.emit("messageRead", { messageId: data._id });
 
             delete unreadCounts[senderId];
-            displayUsers(getFilteredUsers());
+            displayUsers(allUsers);
         } else {
             unreadCounts[senderId] = (unreadCounts[senderId] || 0) + 1;
-            displayUsers(getFilteredUsers());
+            displayUsers(allUsers);
             socket.emit("messageDelivered", { messageId: data._id });
         }
     });
@@ -987,30 +987,11 @@ function findMessageRow(messageId) {
     return null;
 }
 
-async function loadUsers() {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
-    try {
-        const response = await fetch(API_BASE + "/api/users", {
-            method: "GET",
-            headers: { "Authorization": "Bearer " + token }
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            console.error("Load users failed:", data);
-            return;
-        }
-
-        allUsers = data.data || [];
-        displayUsers(getFilteredUsers());
-    } catch (error) {
-        console.error("Could not load users:", error);
-    }
+function loadUsers() {
+    allUsers = [];
+    displayUsers([]);
 }
-
+   
 function displayUsers(users) {
     userList.innerHTML = "";
 
@@ -1073,19 +1054,45 @@ function displayUsers(users) {
         userList.appendChild(userDiv);
     });
 }
-function getFilteredUsers() {
-    const search = document.getElementById("userSearch").value.toLowerCase().trim();
+async function searchUsers() {
+    const search = document.getElementById("userSearch").value.trim();
+    const token = localStorage.getItem("token");
 
-    if (!search) return allUsers;
+    if (!search) {
+        allUsers = [];
+        displayUsers([]);
+        return;
+    }
 
-    return allUsers.filter(user =>
-        (user.username || "").toLowerCase().includes(search)
-    );
+    try {
+        const response = await fetch(
+            `${API_BASE}/api/users?search=${encodeURIComponent(search)}`,
+            {
+                method: "GET",
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        console.log("Search response:", data);
+
+        if (!response.ok) {
+            console.error("Search failed:", data);
+            return;
+        }
+
+        allUsers = data.data || [];
+        displayUsers(allUsers);
+
+    } catch (error) {
+        console.error("Search error:", error);
+    }
 }
 
-document.getElementById("userSearch").addEventListener("input", () => {
-    displayUsers(getFilteredUsers());
-});
+document.getElementById("userSearch").addEventListener("input", searchUsers);
 
 async function selectUser(user) {
     stopTyping();
@@ -1104,7 +1111,7 @@ async function selectUser(user) {
     sendButton.disabled = false;
     imageButton.disabled = false;
 
-    displayUsers(getFilteredUsers());
+    displayUsers(allUsers);
     await loadMessages(user._id);
 
     if (selectedUser && selectedUser._id.toString() === user._id.toString()) {
@@ -1482,7 +1489,7 @@ function displayMessage(message, isSent) {
             const errorText = document.createElement("div");
             errorText.className = "message-image-error";
             errorText.textContent = "Image could not be loaded.";
-            bubble.insertBefore(errorText, text);
+            bubble.appendChild(errorText);
         });
 
         bubble.appendChild(image);
