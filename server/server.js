@@ -15,7 +15,7 @@ const userRoutes = require("./routes/userRoutes");
 const messageRoutes = require("./routes/messageRoutes");
 const Message = require("./models/Message");
 const User = require("./models/User");
-
+const friendRoutes = require("./routes/friendRoutes");
 const app = express();
 const onlineUsers = new Set();
 
@@ -23,7 +23,7 @@ connectDB();
 
 app.use(cors());
 app.use(express.json());
-
+app.use("/api/friends", friendRoutes);
 // Image upload configuration
 const uploadDir = path.join(__dirname, "uploads");
 fs.mkdirSync(uploadDir, { recursive: true });

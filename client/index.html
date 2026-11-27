@@ -285,6 +285,46 @@ input, textarea {
     margin-top: 6px;
 }
 
+/* FRIEND BUTTONS */
+
+.friend-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.friend-button {
+    border: none;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+}
+
+.friend-button.add {
+    background: linear-gradient(120deg, #8c75e6, #6c5ac8);
+    color: white;
+}
+
+.friend-button.pending {
+    background: #f2effa;
+    color: #9690aa;
+    cursor: default;
+}
+
+.friend-button.friends {
+    background: #e5f7ef;
+    color: #29956c;
+    cursor: default;
+}
+
+.friend-button:disabled {
+    opacity: .8;
+    transform: none;
+    filter: none;
+}
 .online {
     color: var(--success);
 }
@@ -992,7 +1032,7 @@ function loadUsers() {
     displayUsers([]);
 }
    
-function displayUsers(users) {
+    function displayUsers(users) {
     userList.innerHTML = "";
 
     const search = document.getElementById("userSearch").value.trim();
@@ -1011,7 +1051,6 @@ function displayUsers(users) {
 
     users.forEach((user) => {
         const userDiv = document.createElement("div");
-
         userDiv.className = "user-card";
 
         if (
@@ -1045,8 +1084,23 @@ function displayUsers(users) {
             <div class="user-status ${isOnline ? "online" : "offline"}">
                 ${isOnline ? "🟢 Online" : "⚫ Offline"}
             </div>
+
+            <div class="friend-actions">
+                <button class="friend-button add" type="button">
+                    + Add Friend
+                </button>
+            </div>
         `;
 
+        // Add Friend button
+        const friendButton = userDiv.querySelector(".friend-button");
+
+        friendButton.addEventListener("click", async (event) => {
+            event.stopPropagation();
+            await sendFriendRequest(userId, friendButton);
+        });
+
+        // Clicking the card still opens the chat
         userDiv.addEventListener("click", () => {
             selectUser(user);
         });
@@ -1090,6 +1144,49 @@ async function searchUsers() {
     } catch (error) {
         console.error("Search error:", error);
     }
+}
+
+async function sendFriendRequest(userId, button) {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        alert("Please log in again.");
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Sending...";
+
+    try {
+        const response = await fetch(
+            `${API_BASE}/api/friends/send/${userId}`,
+            {
+                method: "POST",
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            alert(data.message || "Could not send friend request.");
+            button.disabled = false;
+            button.textContent = "+ Add Friend";
+            return;
+        }
+
+        button.textContent = "✓ Request Sent";
+        button.className = "friend-button pending";
+        button.disabled = true;
+
+   } catch (error) {
+    console.error("Friend request error:", error);
+    alert("Friend request failed: " + error.message);
+    button.disabled = false;
+    button.textContent = "+ Add Friend";
+}
 }
 
 document.getElementById("userSearch").addEventListener("input", searchUsers);
