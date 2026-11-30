@@ -625,22 +625,95 @@ input, textarea , select {
     opacity: .8;
 }
 
+
+/* MESSAGE THREE-DOT MENU */
+
 .message-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-    margin-top: 7px;
-    flex-wrap: wrap;
+    display: none;
 }
 
-.message-action-button {
-    padding: 4px 8px;
-    border: none;
-    border-radius: 6px;
-    background: rgba(121,100,216,.12);
-    color: inherit;
-    font-size: 11px;
+.message-menu {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
 }
+
+.message-menu-trigger {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(121, 100, 216, .12);
+    color: inherit;
+    font-size: 22px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.message-menu-trigger:hover {
+    background: rgba(121, 100, 216, .25);
+}
+
+.message-menu-dropdown {
+    display: none;
+    position: absolute;
+    right: 0;
+    bottom: 35px;
+    min-width: 150px;
+    padding: 5px;
+    background: white;
+    color: #29263d;
+    border: 1px solid #ebe8f2;
+    border-radius: 10px;
+    box-shadow: 0 8px 25px rgba(40, 30, 80, .18);
+    z-index: 100;
+}
+
+.message-menu-dropdown.show {
+    display: block;
+}
+
+.message-menu-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #29263d;
+    font-size: 13px;
+    text-align: left;
+}
+
+.message-menu-item:hover {
+    background: #eeeafd;
+    transform: none;
+    filter: none;
+}
+
+.message-menu-item.delete {
+    color: #dc596c;
+}
+
+.message-menu-item.delete:hover {
+    background: #fff0f1;
+}
+
+@media (hover: hover) {
+    .message-menu-trigger {
+        opacity: .65;
+    }
+
+    .message-menu:hover .message-menu-trigger {
+        opacity: 1;
+    }
+}
+
 
 .message-action-button:hover {
     background: rgba(121,100,216,.23);
@@ -2011,6 +2084,7 @@ messageInput.addEventListener("keydown", (event) => {
     }
 });
 
+
 function updatePinUI(row, data) {
     const isPinned = Boolean(data.isPinned);
     row.dataset.isPinned = isPinned ? "true" : "false";
@@ -2035,12 +2109,11 @@ function updatePinUI(row, data) {
         label.remove();
     }
 
-    const pinButton = row.querySelector(".pin-message-button");
+    // Update the Pin/Unpin option inside the three-dot menu
+    const pinItem = row.querySelector(".pin-menu-item");
 
-    if (pinButton) {
-        pinButton.textContent = isPinned ? "📌 Unpin" : "📌 Pin";
-        pinButton.title = isPinned ? "Unpin this message" : "Pin this message";
-        pinButton.setAttribute("aria-pressed", isPinned ? "true" : "false");
+    if (pinItem) {
+        pinItem.textContent = isPinned ? "📌 Unpin" : "📌 Pin";
     }
 }
 
@@ -2060,38 +2133,152 @@ function addPinControls(row, bubble, message) {
             bubble.insertBefore(label, text);
         }
     }
+}
 
-    let actions = bubble.querySelector(".message-actions");
 
-    if (!actions) {
-        actions = document.createElement("div");
-        actions.className = "message-actions";
-        bubble.appendChild(actions);
+function addMessageMenu(row, bubble, message, isSent) {
+    if (!message || !message._id || message.isDeleted) return;
+
+    const menuWrapper = document.createElement("div");
+    menuWrapper.className = "message-menu";
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "message-menu-trigger";
+    trigger.textContent = "⋮";
+    trigger.title = "Message options";
+    trigger.setAttribute("aria-label", "Message options");
+
+    const dropdown = document.createElement("div");
+    dropdown.className = "message-menu-dropdown";
+
+    function addMenuItem(label, className, callback) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "message-menu-item " + (className || "");
+        button.textContent = label;
+
+        button.addEventListener("click", (event) => {
+            event.stopPropagation();
+            dropdown.classList.remove("show");
+            callback();
+        });
+
+        dropdown.appendChild(button);
+        return button;
     }
 
-    const pinButton = document.createElement("button");
-    pinButton.type = "button";
-    pinButton.className = "message-action-button pin-message-button";
-    pinButton.textContent = message.isPinned ? "📌 Unpin" : "📌 Pin";
-    pinButton.title = message.isPinned ? "Unpin this message" : "Pin this message";
-    pinButton.setAttribute("aria-pressed", message.isPinned ? "true" : "false");
-
-    pinButton.addEventListener("click", () => {
-        if (!socket || !socket.connected) {
-            alert("Socket is not connected.");
-            return;
-        }
-
-        const nextPinState = row.dataset.isPinned !== "true";
-
-        socket.emit("togglePinMessage", {
-            messageId: message._id.toString(),
-            isPinned: nextPinState
-        });
+    // Reply: available on both sent and received messages
+    addMenuItem("↩ Reply", "", () => {
+        startReply(message);
     });
 
-    actions.appendChild(pinButton);
+    // Pin / Unpin: available on both sides
+    const pinItem = addMenuItem(
+        message.isPinned ? "📌 Unpin" : "📌 Pin",
+        "pin-menu-item",
+        () => {
+            if (!socket || !socket.connected) {
+                alert("Socket is not connected.");
+                return;
+            }
+
+            const nextPinState = row.dataset.isPinned !== "true";
+
+            socket.emit("togglePinMessage", {
+                messageId: message._id.toString(),
+                isPinned: nextPinState
+            });
+        }
+    );
+
+    // Edit and Delete: only on your own messages
+    if (isSent) {
+        if (message.messageType !== "image") {
+            addMenuItem("✏️ Edit", "", () => {
+                const text = row.querySelector(".message-content");
+                const currentText = text ? text.textContent : message.message;
+
+                const editedText = prompt("Edit your message:", currentText);
+
+                if (editedText === null) return;
+
+                const cleanText = editedText.trim();
+
+                if (!cleanText) {
+                    alert("Message cannot be empty.");
+                    return;
+                }
+
+                if (cleanText === currentText) return;
+
+                if (cleanText.length > 5000) {
+                    alert("Messages cannot exceed 5000 characters.");
+                    return;
+                }
+
+                if (!socket || !socket.connected) {
+                    alert("Socket is not connected.");
+                    return;
+                }
+
+                socket.emit("editMessage", {
+                    messageId: message._id,
+                    newMessage: cleanText
+                });
+            });
+        }
+
+        addMenuItem("🗑 Delete", "delete", () => {
+            if (!confirm("Delete this message for both participants?")) return;
+
+            if (!socket || !socket.connected) {
+                alert("Socket is not connected.");
+                return;
+            }
+
+            socket.emit("deleteMessage", {
+                messageId: message._id
+            });
+        });
+    }
+
+    trigger.addEventListener("click", (event) => {
+        event.stopPropagation();
+
+        // Close any other open message menu
+        document.querySelectorAll(".message-menu-dropdown.show").forEach(menu => {
+            if (menu !== dropdown) {
+                menu.classList.remove("show");
+            }
+        });
+
+        dropdown.classList.toggle("show");
+    });
+
+    menuWrapper.appendChild(trigger);
+    menuWrapper.appendChild(dropdown);
+    bubble.appendChild(menuWrapper);
 }
+
+// Close menus when clicking anywhere outside
+document.addEventListener("click", (event) => {
+    if (!event.target.closest(".message-menu")) {
+        document.querySelectorAll(".message-menu-dropdown.show").forEach(menu => {
+            menu.classList.remove("show");
+        });
+    }
+});
+
+// Close menus with Escape
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        document.querySelectorAll(".message-menu-dropdown.show").forEach(menu => {
+            menu.classList.remove("show");
+        });
+    }
+});
+
 
 function displayMessage(message, isSent) {
     const empty = messagesContainer.querySelector(".empty-chat");
@@ -2264,8 +2451,9 @@ function displayMessage(message, isSent) {
         bubble.appendChild(actions);
     }
 
-    // Phase 24: show pin status and controls.
-    addPinControls(row, bubble, message);
+    // Pin label and new three-dot menu
+addPinControls(row, bubble, message);
+addMessageMenu(row, bubble, message, isSent);
 
     row.appendChild(bubble);
     messagesContainer.appendChild(row);
