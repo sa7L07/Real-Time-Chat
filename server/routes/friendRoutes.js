@@ -1,4 +1,3 @@
-
 const express = require("express");
 const mongoose = require("mongoose");
 const router = express.Router();
@@ -91,7 +90,8 @@ router.get("/requests", protect, async (req, res) => {
         .populate("sender", "username")
         .sort({ createdAt: -1 });
 
-        res.json(requests);
+        // Skip requests from accounts that no longer exist
+        res.json(requests.filter(request => request.sender));
 
     } catch (error) {
         console.error("Get requests error:", error);
@@ -174,13 +174,16 @@ router.get("/friends", protect, async (req, res) => {
                 { sender: req.user.id },
                 { receiver: req.user.id }
             ]
-        }).populate("sender receiver", "username");
+        }).populate("sender receiver", "username profilePicture");
 
-        const friends = friendships.map(friendship => {
-            return friendship.sender._id.toString() === req.user.id
-                ? friendship.receiver
-                : friendship.sender;
-        });
+        // A deleted account leaves a null here; skip it instead of crashing
+        const friends = friendships
+            .filter(friendship => friendship.sender && friendship.receiver)
+            .map(friendship => {
+                return friendship.sender._id.toString() === req.user.id
+                    ? friendship.receiver
+                    : friendship.sender;
+            });
 
         res.json(friends);
 

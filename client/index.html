@@ -248,9 +248,21 @@ input, textarea , select {
 .friends-section {
     padding: 12px 15px;
     border-bottom: 1px solid var(--border);
-    max-height: 250px;
+    flex: 1 1 0;
+    min-height: 130px;
     overflow-y: auto;
-    flex-shrink: 0;
+}
+
+.requests-section p,
+.friends-section p,
+.list-hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.list-hint {
+    padding: 15px;
 }
 
 .friends-section h3 {
@@ -315,9 +327,14 @@ input, textarea , select {
 }
 
 #userList {
-    flex: 1;
+    flex: 0 1 auto;
+    max-height: 45%;
     min-height: 0;
     overflow-y: auto;
+}
+
+#userList:empty {
+    display: none;
 }
 
 .user-card {
@@ -474,8 +491,10 @@ input, textarea , select {
 }
 
 .profile-info span {
+    display: block;
     font-size: 13px;
     font-weight: 650;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -537,6 +556,7 @@ input, textarea , select {
 }
 
 .chat-header {
+    position: relative;
     min-height: 75px;
     flex-shrink: 0;
     display: flex;
@@ -889,6 +909,396 @@ input, textarea , select {
 }
 
 /* =========================================
+   PROFILE PAGE
+========================================= */
+
+.profile-page {
+    display: none;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 30px 20px;
+    overflow-y: auto;
+}
+
+.profile-header {
+    max-width: 560px;
+    margin: 0 auto 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.profile-header h2 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: -.3px;
+}
+
+.profile-header button {
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--primary-dark);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 3px 10px rgba(64, 48, 112, .06);
+    white-space: nowrap;
+}
+
+.profile-card {
+    position: relative;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 36px 30px;
+    background: rgba(255, 255, 255, .94);
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 22px;
+    box-shadow: 0 15px 50px rgba(77, 59, 137, .11);
+    text-align: center;
+    overflow: hidden;
+}
+
+.profile-card::before {
+    content: "";
+    position: absolute;
+    width: 170px;
+    height: 170px;
+    top: -105px;
+    right: -65px;
+    border-radius: 50%;
+    background: #e7ddff;
+    filter: blur(25px);
+    pointer-events: none;
+}
+
+.large-profile-avatar {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #9b87ed, #705dc9);
+    color: white;
+    font-size: 40px;
+    font-weight: 700;
+    box-shadow: 0 8px 22px rgba(121, 100, 216, .3);
+}
+
+.profile-card h2 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    overflow-wrap: anywhere;
+}
+
+.profile-card > p {
+    margin: 0 0 28px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.profile-details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-align: left;
+}
+
+.profile-details > div {
+    padding: 14px 16px;
+    background: #faf9fd;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.profile-details label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+}
+
+.profile-details span {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Email verification box */
+
+.verify-box {
+    margin-top: 18px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.verify-box.verified {
+    background: #e5f7ef;
+    border: 1px solid #c7ecdc;
+    color: #29956c;
+}
+
+.verify-box.unverified {
+    background: #fff6e6;
+    border: 1px solid #f6e0b4;
+    color: #8a5a12;
+}
+
+.verify-box strong {
+    font-size: 14px;
+}
+
+.verify-box b {
+    overflow-wrap: anywhere;
+}
+
+.verify-countdown {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.verify-box button {
+    align-self: flex-start;
+    margin-top: 4px;
+    padding: 9px 14px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(120deg, #8c75e6, #6c5ac8);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.verify-box button:disabled {
+    opacity: .65;
+    cursor: default;
+    transform: none;
+    filter: none;
+}
+
+.verify-msg {
+    font-size: 12px;
+}
+
+/* Terms & Privacy */
+
+.terms-open-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--white);
+    color: var(--primary-dark);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.terms-card {
+    text-align: left;
+}
+
+.terms-card h3 {
+    margin: 22px 0 6px;
+    font-size: 15px;
+    color: var(--primary-dark);
+}
+
+.terms-card p,
+.terms-card li {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text);
+}
+
+.terms-card p {
+    margin: 0 0 8px;
+}
+
+.terms-card ul {
+    margin: 0 0 8px;
+    padding-left: 20px;
+}
+
+.terms-card .terms-note {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.terms-back {
+    margin-bottom: 16px;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--primary-dark);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.terms-agree {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 22px;
+    padding: 14px;
+    background: #faf9fd;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.terms-agree input {
+    margin-top: 3px;
+    flex-shrink: 0;
+}
+
+#acceptTermsBtn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(120deg, #8c75e6, #6c5ac8);
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#acceptTermsBtn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+}
+
+#termsStatus {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--success);
+}
+
+@media (max-width: 450px) {
+    .verify-box,
+    .terms-agree {
+        padding: 11px 12px;
+    }
+}
+
+/* Avatars with photos */
+
+.profile-avatar,
+.large-profile-avatar {
+    overflow: hidden;
+}
+
+.profile-avatar img,
+.large-profile-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+.change-photo-btn {
+    position: relative;
+    margin: 0 auto 14px;
+    padding: 7px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--primary-dark);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#avatarFile {
+    display: none;
+}
+
+#avatarMsg {
+    position: relative;
+    min-height: 16px;
+    margin: -6px 0 10px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* Friend profile */
+
+.friend-profile-card .friend-status {
+    margin: 0 0 24px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+#friendProfileNote {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.friend-profile-btn {
+    margin-top: 8px;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.header-profile-btn {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--primary-dark);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.chat-header.has-profile-btn h3,
+.chat-header.has-profile-btn p {
+    padding-right: 110px;
+}
+
+@media (max-width: 700px) {
+    .header-profile-btn {
+        top: 10px;
+        right: 8px;
+        padding: 5px 8px;
+        font-size: 10px;
+    }
+
+    .chat-header.has-profile-btn h3,
+    .chat-header.has-profile-btn p {
+        padding-right: 70px;
+    }
+}
+
+/* =========================================
    RESPONSIVE — MOBILE ONLY
    Desktop layout remains unchanged
 ========================================= */
@@ -959,11 +1369,6 @@ input, textarea , select {
 
     .sidebar-footer {
         padding: 8px;
-    }
-
-    .logout-button {
-        padding: 8px;
-        font-size: 11px;
     }
 
     .chat-header {
@@ -1042,6 +1447,44 @@ input, textarea , select {
     .auth-container button {
         font-size: 14px;
     }
+
+    /* Profile (mobile) */
+
+    .profile-page {
+        padding: 18px 14px;
+    }
+
+    .profile-card {
+        padding: 28px 20px;
+    }
+
+    .large-profile-avatar {
+        width: 84px;
+        height: 84px;
+        font-size: 34px;
+    }
+
+    .profile-button {
+        gap: 6px;
+        padding: 6px;
+    }
+
+    .profile-avatar {
+        width: 30px;
+        height: 30px;
+        font-size: 13px;
+    }
+
+    .profile-info small,
+    .profile-menu-icon {
+        display: none;
+    }
+
+    .profile-menu {
+        bottom: 58px;
+        left: 8px;
+        right: 8px;
+    }
 }
 
 
@@ -1092,11 +1535,6 @@ input, textarea , select {
 
     .sidebar-footer {
         padding: 6px;
-    }
-
-    .logout-button {
-        padding: 7px 4px;
-        font-size: 10px;
     }
 
     .chat-header {
@@ -1192,51 +1630,67 @@ input, textarea , select {
     }
 
     .requests-section,
-.friends-section {
-    padding: 8px;
-}
+    .friends-section {
+        padding: 8px;
+    }
 
-.requests-section h3,
-.friends-section h3 {
-    font-size: 11px;
-}
+    .requests-section h3,
+    .friends-section h3 {
+        font-size: 11px;
+    }
 
-.request-card,
-.friend-card {
-    padding: 7px;
-    font-size: 10px;
-}
+    .request-card,
+    .friend-card {
+        padding: 7px;
+        font-size: 10px;
+    }
 
-.request-actions {
-    flex-wrap: wrap;
-    gap: 4px;
-}
+    .request-actions {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
 
-.request-actions button,
-.friend-button {
-    padding: 6px;
-    font-size: 9px;
-}
+    .request-actions button,
+    .friend-button {
+        padding: 6px;
+        font-size: 9px;
+    }
 
-.profile-page {
-    padding: 15px;
-}
+    /* Profile (small phones) */
 
-.profile-header {
-    gap: 10px;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-}
+    .profile-page {
+        padding: 12px 10px;
+    }
 
-.profile-header h2 {
-    font-size: 18px;
-}
+    .profile-header {
+        gap: 10px;
+        margin-bottom: 16px;
+    }
 
-.profile-card {
-    padding: 25px 18px;
-    margin: 15px auto;
-}
+    .profile-header h2 {
+        font-size: 18px;
+    }
 
+    .profile-header button {
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+
+    .profile-card {
+        padding: 24px 16px;
+    }
+
+    .profile-card h2 {
+        font-size: 20px;
+    }
+
+    .profile-details > div {
+        padding: 11px 13px;
+    }
+
+    .profile-details span {
+        font-size: 14px;
+    }
 }
 
 
@@ -1366,6 +1820,7 @@ input, textarea , select {
 
     <div class="chat-container">
         <div class="chat-header">
+            <button type="button" class="header-profile-btn" id="viewFriendProfileBtn" style="display:none" onclick="openSelectedFriendProfile()">View profile</button>
             <h3 id="chatUsername">Select a user</h3>
             <p id="chatEmail">Choose someone from your chats</p>
             <div id="typingIndicator"></div>
@@ -1401,12 +1856,16 @@ input, textarea , select {
 
     <div class="profile-header">
         <button onclick="closeMyProfile()">← Back to Chat</button>
-        <h2>My Profile</h2>
+        <h2 id="profileHeading">My Profile</h2>
     </div>
 
-    <div class="profile-card">
+    <div class="profile-card" id="profileCard">
 
         <div class="large-profile-avatar" id="largeProfileAvatar">U</div>
+
+        <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp">
+        <button type="button" class="change-photo-btn" id="changePhotoBtn" onclick="chooseProfilePic()">📷 Change photo</button>
+        <div id="avatarMsg"></div>
 
         <h2 id="pageProfileUsername">Username</h2>
         <p>Veyloq Member</p>
@@ -1423,10 +1882,97 @@ input, textarea , select {
             </div>
 
             <div>
+                <label>Age</label>
+                <span id="pageProfileAge"></span>
+            </div>
+
+            <div>
                 <label>Gender</label>
                 <span id="pageProfileGender"></span>
             </div>
         </div>
+
+        <div class="verify-box" id="verifyBox"></div>
+
+        <button type="button" class="terms-open-btn" onclick="showTerms()">📄 Terms &amp; Privacy</button>
+
+    </div>
+
+    <div class="profile-card friend-profile-card" id="friendProfileCard" style="display:none">
+
+        <div class="large-profile-avatar" id="friendProfileAvatar">U</div>
+
+        <h2 id="friendProfileUsername">Username</h2>
+        <p class="friend-status" id="friendProfileStatus"></p>
+
+        <div class="profile-details">
+            <div>
+                <label>Name</label>
+                <span id="friendProfileName"></span>
+            </div>
+
+            <div>
+                <label>Age</label>
+                <span id="friendProfileAge"></span>
+            </div>
+
+            <div>
+                <label>Date of Birth</label>
+                <span id="friendProfileDob"></span>
+            </div>
+
+            <div>
+                <label>Gender</label>
+                <span id="friendProfileGender"></span>
+            </div>
+        </div>
+
+        <div id="friendProfileNote"></div>
+
+    </div>
+
+    <div class="profile-card terms-card" id="termsCard" style="display:none">
+
+        <button type="button" class="terms-back" onclick="hideTerms()">← Back to Profile</button>
+
+        <h2>Terms &amp; Privacy</h2>
+        <p class="terms-note">Version 1.1. Please read this carefully before accepting.</p>
+
+        <h3>1. What we collect</h3>
+        <p>When you use Veyloq we collect and store:</p>
+        <ul>
+            <li>Your username, email address, date of birth and gender.</li>
+            <li>Your friend requests and friends list.</li>
+            <li>An optional profile picture.</li>
+            <li>The messages and images you send and receive, including edits, pins, replies and read/delivery status.</li>
+            <li>Whether you are online, and typing indicators while you chat.</li>
+        </ul>
+
+        <h3>2. How we use it</h3>
+        <p>We use this information to run the service: to create your account, deliver your messages, show your friends and keep Veyloq safe. We do not sell your personal data. Your name, age, date of birth, gender and profile picture are visible to people you are friends with.</p>
+
+        <h3>3. Your chats</h3>
+        <p>Your messages are stored on our servers so you can read them across sessions. Messages are not end-to-end encrypted, which means they are technically accessible to us. We only access message content to investigate abuse reports, enforce these terms or comply with the law.</p>
+
+        <h3>4. Deleting messages</h3>
+        <p>When you delete a message it disappears from the conversation for both participants. For safety, abuse prevention and legal compliance, we keep a copy in our secure records for up to 30 days, after which it is permanently deleted.</p>
+
+        <h3>5. Email verification and temporary accounts</h3>
+        <p>You must verify your email address within 24 hours of registering. If you do not, your account is treated as temporary and it, along with its data, will be permanently deleted.</p>
+
+        <h3>6. Your choices</h3>
+        <p>You can ask us to access, correct or delete your personal data at any time by contacting us at [your support email]. Some records may be kept where the law requires it.</p>
+
+        <h3>7. Changes</h3>
+        <p>If we change these terms we will tell you and ask you to accept the new version.</p>
+
+        <label class="terms-agree" for="termsAgree">
+            <input type="checkbox" id="termsAgree">
+            <span>I have read and agree to the Terms &amp; Privacy, including how my account data and chats are collected, stored and retained.</span>
+        </label>
+
+        <button type="button" id="acceptTermsBtn" disabled onclick="acceptTerms()">Accept Terms</button>
+        <div id="termsStatus"></div>
 
     </div>
 </div>
@@ -1439,6 +1985,8 @@ let selectedUser = null;
 let replyingTo = null;
 let onlineUsers = new Set();
 let unreadCounts = {};
+let friendsCount = 0;
+let friendsData = [];
 let typingTimer = null;
 let isTyping = false;
 const typingDelay = 800;
@@ -1866,6 +2414,14 @@ async function loadFriends() {
             throw new Error(friends.message || "Could not load friends.");
         }
 
+        friendsCount = friends.length;
+        friendsData = friends;
+        updateFriendProfileButton();
+
+        if (!document.getElementById("userSearch").value.trim()) {
+            displayUsers(allUsers);
+        }
+
         container.innerHTML = "";
 
         if (friends.length === 0) {
@@ -1889,6 +2445,16 @@ async function loadFriends() {
                     ${isOnline ? "🟢 Online" : "⚫ Offline"}
                 </div>
             `;
+
+            const profileBtn = document.createElement("button");
+            profileBtn.type = "button";
+            profileBtn.className = "friend-profile-btn";
+            profileBtn.textContent = "View profile";
+            profileBtn.addEventListener("click", (event) => {
+                event.stopPropagation();
+                viewFriendProfile(friend);
+            });
+            card.appendChild(profileBtn);
 
             card.addEventListener("click", () => {
                 selectUser(friend);
@@ -1914,14 +2480,14 @@ function loadUsers() {
     const search = document.getElementById("userSearch").value.trim();
 
     if (!search) {
-        userList.innerHTML =
-            "<p style='padding:15px;'>Search for a username to find people.</p>";
+        userList.innerHTML = friendsCount === 0
+            ? "<p class='list-hint'>Search for a username to find people.</p>"
+            : "";
         return;
     }
 
     if (!users || users.length === 0) {
-        userList.innerHTML =
-            "<p style='padding:15px;'>No users found.</p>";
+        userList.innerHTML = "<p class='list-hint'>No users found.</p>";
         return;
     }
 
@@ -1951,10 +2517,6 @@ function loadUsers() {
                     ${unreadCount > 0 ? "" : "hidden"}
                     aria-label="${unreadCount} unread messages"
                 >${unreadCount > 99 ? "99+" : unreadCount}</span>
-            </div>
-
-            <div class="user-email">
-                ${escapeHtml(user.email)}
             </div>
 
             <div class="user-status ${isOnline ? "online" : "offline"}">
@@ -2072,6 +2634,7 @@ async function selectUser(user) {
     cancelReply();
     typingIndicator.textContent = "";
     selectedUser = user;
+    updateFriendProfileButton();
 
     delete unreadCounts[user._id.toString()];
 
@@ -2739,8 +3302,11 @@ async function loadMyProfile() {
         const user = data.user;
 
         document.getElementById("profileUsername").textContent = user.username;
-        document.getElementById("profileAvatar").textContent =
-            user.username.charAt(0).toUpperCase();
+        setAvatar(
+            document.getElementById("profileAvatar"),
+            user.username,
+            user.profilePicture
+        );
 
     } catch (error) {
         console.error("Profile loading error:", error);
@@ -2774,8 +3340,19 @@ async function viewMyProfile() {
             user.dob ? new Date(user.dob).toLocaleDateString() : "Not available";
         document.getElementById("pageProfileGender").textContent =
             user.gender || "Not available";
-        document.getElementById("largeProfileAvatar").textContent =
-            user.username.charAt(0).toUpperCase();
+        const myAge = calcAge(user.dob);
+        document.getElementById("pageProfileAge").textContent =
+            myAge === null ? "Not available" : myAge + " years";
+        setAvatar(
+            document.getElementById("largeProfileAvatar"),
+            user.username,
+            user.profilePicture
+        );
+        document.getElementById("avatarMsg").textContent = "";
+
+        renderVerification(user);
+        renderTermsStatus(user);
+        hideTerms();
 
         document.getElementById("chatApp").style.display = "none";
         document.getElementById("profilePage").style.display = "block";
@@ -2787,8 +3364,410 @@ async function viewMyProfile() {
 }
 
 function closeMyProfile() {
+    clearInterval(verifyTimer);
+    hideTerms();
     document.getElementById("profilePage").style.display = "none";
     document.getElementById("chatApp").style.display = "flex";
+}
+
+let verifyTimer = null;
+let verifyCooldown = null;
+
+function renderVerification(user) {
+    const box = document.getElementById("verifyBox");
+    clearInterval(verifyTimer);
+    clearInterval(verifyCooldown);
+
+    if (user.isEmailVerified) {
+        box.className = "verify-box verified";
+        box.innerHTML = "<strong>✓ Email verified</strong><span>Your account is permanent.</span>";
+        return;
+    }
+
+    box.className = "verify-box unverified";
+    box.innerHTML =
+        "<strong>⚠ Email not verified</strong>" +
+        "<span>Verify <b id=\"verifyEmailText\"></b> within 24 hours of registering, " +
+        "or this temporary account and its data will be deleted.</span>" +
+        "<span class=\"verify-countdown\" id=\"verifyCountdown\"></span>" +
+        "<button type=\"button\" id=\"sendVerifyBtn\">Send verification email</button>" +
+        "<span class=\"verify-msg\" id=\"verifyMsg\"></span>";
+
+    document.getElementById("verifyEmailText").textContent = user.email || "your email";
+
+    const source = user.verificationDeadline ||
+        (user.createdAt ? new Date(user.createdAt).getTime() + 24 * 60 * 60 * 1000 : null);
+    const parsed = source ? new Date(source).getTime() : NaN;
+    const deadline = Number.isNaN(parsed) ? null : parsed;
+    const countdown = document.getElementById("verifyCountdown");
+
+    function tick() {
+        if (!deadline) {
+            countdown.textContent = "";
+            return;
+        }
+
+        const left = deadline - Date.now();
+
+        if (left <= 0) {
+            countdown.textContent = "The verification window has expired.";
+            clearInterval(verifyTimer);
+            return;
+        }
+
+        const h = Math.floor(left / 3600000);
+        const m = Math.floor((left % 3600000) / 60000);
+        const sec = Math.floor((left % 60000) / 1000);
+        countdown.textContent = "Time left: " + h + "h " + m + "m " + sec + "s";
+    }
+
+    tick();
+    verifyTimer = setInterval(tick, 1000);
+
+    document.getElementById("sendVerifyBtn").addEventListener("click", sendVerificationEmail);
+}
+
+async function sendVerificationEmail() {
+    const button = document.getElementById("sendVerifyBtn");
+    const message = document.getElementById("verifyMsg");
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        message.textContent = "Please log in again.";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Sending...";
+    message.textContent = "";
+
+    try {
+        const response = await fetch(`${API_BASE}/api/users/send-verification`, {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + token }
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(data.message || "Could not send verification email.");
+        }
+
+        message.textContent = data.message || "Verification email sent. Check your inbox.";
+
+        let wait = 60;
+        button.textContent = "Resend in " + wait + "s";
+        clearInterval(verifyCooldown);
+
+        verifyCooldown = setInterval(() => {
+            wait--;
+
+            if (wait <= 0) {
+                clearInterval(verifyCooldown);
+                button.disabled = false;
+                button.textContent = "Resend verification email";
+            } else {
+                button.textContent = "Resend in " + wait + "s";
+            }
+        }, 1000);
+
+    } catch (error) {
+        message.textContent = error.message;
+        button.disabled = false;
+        button.textContent = "Send verification email";
+    }
+}
+
+// Handles the link inside the verification email: yoursite.com/?verify=TOKEN
+async function handleEmailVerifyLink() {
+    const params = new URLSearchParams(window.location.search);
+    const verifyToken = params.get("verify");
+    if (!verifyToken) return;
+
+    const result = document.getElementById("authResult");
+
+    try {
+        const response = await fetch(
+            `${API_BASE}/api/users/verify-email/${encodeURIComponent(verifyToken)}`
+        );
+        const data = await response.json().catch(() => ({}));
+
+        result.textContent = data.message ||
+            (response.ok ? "Email verified. Please log in." : "Verification failed or link expired.");
+    } catch (error) {
+        result.textContent = "Server connection error.";
+    }
+
+    history.replaceState(null, "", window.location.pathname);
+}
+
+handleEmailVerifyLink();
+
+function byId(id) {
+    return document.getElementById(id);
+}
+
+function showProfileView(view) {
+    const cards = { me: "profileCard", terms: "termsCard", friend: "friendProfileCard" };
+    const titles = { me: "My Profile", terms: "Terms & Privacy", friend: "Friend Profile" };
+
+    Object.keys(cards).forEach((key) => {
+        byId(cards[key]).style.display = key === view ? "" : "none";
+    });
+
+    byId("profileHeading").textContent = titles[view];
+    byId("profilePage").scrollTop = 0;
+    window.scrollTo(0, 0);
+}
+
+function showTerms() {
+    showProfileView("terms");
+}
+
+function hideTerms() {
+    showProfileView("me");
+}
+
+function calcAge(dob) {
+    if (!dob) return null;
+
+    const birth = new Date(dob);
+    if (Number.isNaN(birth.getTime())) return null;
+
+    const now = new Date();
+    let age = now.getFullYear() - birth.getFullYear();
+    const monthDiff = now.getMonth() - birth.getMonth();
+
+    if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birth.getDate())) {
+        age--;
+    }
+
+    return age >= 0 ? age : null;
+}
+
+function resolveImageUrl(path) {
+    if (!path) return "";
+    return path.startsWith("http") ? path : API_BASE + path;
+}
+
+// Shows the profile picture if there is one, otherwise the first letter.
+function setAvatar(element, name, picture) {
+    const letter = ((name || "U").charAt(0) || "U").toUpperCase();
+    element.textContent = letter;
+
+    if (!picture) return;
+
+    const img = document.createElement("img");
+    img.alt = "";
+
+    img.addEventListener("error", () => {
+        img.remove();
+        element.textContent = letter;
+    });
+
+    img.src = resolveImageUrl(picture);
+    element.textContent = "";
+    element.appendChild(img);
+}
+
+function chooseProfilePic() {
+    byId("avatarFile").click();
+}
+
+byId("avatarFile").addEventListener("change", async () => {
+    const input = byId("avatarFile");
+    const message = byId("avatarMsg");
+    const button = byId("changePhotoBtn");
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    const reset = () => { input.value = ""; };
+
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowed.includes(file.type)) {
+        message.textContent = "Choose a JPG, PNG or WEBP image.";
+        reset();
+        return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+        message.textContent = "Photo must be 2 MB or smaller.";
+        reset();
+        return;
+    }
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        message.textContent = "Please log in again.";
+        reset();
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("avatar", file);
+
+    button.disabled = true;
+    button.textContent = "Uploading...";
+    message.textContent = "";
+
+    try {
+        const response = await fetch(`${API_BASE}/api/users/profile-picture`, {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + token },
+            body: formData
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(data.message || "Could not upload your photo.");
+        }
+
+        let picture = data.profilePicture || (data.user && data.user.profilePicture);
+        if (!picture) throw new Error("Upload finished but no photo was returned.");
+
+        picture += (picture.includes("?") ? "&" : "?") + "t=" + Date.now();
+
+        const name = byId("pageProfileUsername").textContent;
+        setAvatar(byId("largeProfileAvatar"), name, picture);
+        setAvatar(byId("profileAvatar"), name, picture);
+        message.textContent = "✓ Photo updated";
+    } catch (error) {
+        console.error("Profile picture error:", error);
+        message.textContent = error.message;
+    } finally {
+        reset();
+        button.disabled = false;
+        button.textContent = "📷 Change photo";
+    }
+});
+
+function updateFriendProfileButton() {
+    const button = byId("viewFriendProfileBtn");
+    const isFriend = Boolean(
+        selectedUser &&
+        friendsData.some(f => String(f._id) === String(selectedUser._id))
+    );
+
+    button.style.display = isFriend ? "block" : "none";
+    button.parentElement.classList.toggle("has-profile-btn", isFriend);
+}
+
+function openSelectedFriendProfile() {
+    if (!selectedUser) return;
+
+    const friend = friendsData.find(f => String(f._id) === String(selectedUser._id));
+    if (friend) viewFriendProfile(friend);
+}
+
+async function viewFriendProfile(friend) {
+    if (!friend || !friend._id) return;
+
+    const token = localStorage.getItem("token");
+    let user = Object.assign({}, friend);
+    let note = "";
+
+    try {
+        const response = await fetch(`${API_BASE}/api/users/${friend._id}/profile`, {
+            headers: { "Authorization": "Bearer " + token }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Could not load profile.");
+        }
+
+        user = Object.assign(user, data.user || data.data || data);
+    } catch (error) {
+        console.error("Friend profile error:", error);
+        note = "Some details could not be loaded.";
+    }
+
+    const isOnline = onlineUsers.has(String(friend._id));
+    const age = calcAge(user.dob);
+
+    setAvatar(byId("friendProfileAvatar"), user.username, user.profilePicture);
+    byId("friendProfileUsername").textContent = user.username || "Unknown";
+    byId("friendProfileStatus").textContent = isOnline ? "🟢 Online" : "⚫ Offline";
+    byId("friendProfileName").textContent = user.username || "Not available";
+    byId("friendProfileAge").textContent = age === null ? "Not available" : age + " years";
+    byId("friendProfileDob").textContent =
+        user.dob ? new Date(user.dob).toLocaleDateString() : "Not available";
+    byId("friendProfileGender").textContent = user.gender || "Not available";
+    byId("friendProfileNote").textContent = note;
+
+    byId("chatApp").style.display = "none";
+    byId("profilePage").style.display = "block";
+    showProfileView("friend");
+}
+
+function renderTermsStatus(user) {
+    const checkbox = document.getElementById("termsAgree");
+    const button = document.getElementById("acceptTermsBtn");
+    const status = document.getElementById("termsStatus");
+
+    if (user.termsAcceptedAt) {
+        checkbox.checked = true;
+        checkbox.disabled = true;
+        button.disabled = true;
+        button.textContent = "Accepted";
+        status.textContent = "✓ You accepted these terms on " +
+            new Date(user.termsAcceptedAt).toLocaleDateString();
+    } else {
+        checkbox.checked = false;
+        checkbox.disabled = false;
+        button.disabled = true;
+        button.textContent = "Accept Terms";
+        status.textContent = "";
+    }
+}
+
+document.getElementById("termsAgree").addEventListener("change", (event) => {
+    document.getElementById("acceptTermsBtn").disabled = !event.target.checked;
+});
+
+async function acceptTerms() {
+    const button = document.getElementById("acceptTermsBtn");
+    const status = document.getElementById("termsStatus");
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        status.style.color = "var(--danger)";
+        status.textContent = "Please log in again.";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+
+    try {
+        const response = await fetch(`${API_BASE}/api/users/accept-terms`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({ version: "1.1" })
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(data.message || "Could not save your acceptance.");
+        }
+
+        status.style.color = "var(--success)";
+        renderTermsStatus({ termsAcceptedAt: data.termsAcceptedAt || new Date().toISOString() });
+
+    } catch (error) {
+        status.style.color = "var(--danger)";
+        status.textContent = error.message;
+        button.disabled = false;
+        button.textContent = "Accept Terms";
+    }
 }
 
 function getCurrentUserId() {
@@ -2824,6 +3803,9 @@ function logoutUser() {
     allUsers = [];
     selectedUser = null;
     onlineUsers.clear();
+    friendsCount = 0;
+    friendsData = [];
+    updateFriendProfileButton();
     unreadCounts = {};
 
     userList.innerHTML = "";
@@ -2845,4 +3827,4 @@ function logoutUser() {
 }
 </script>
 </body>
-</html>s
+</html>
