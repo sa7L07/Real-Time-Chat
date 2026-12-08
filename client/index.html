@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#7964d8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Veyloq">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Real-Time Chat</title>
 <style>
 
@@ -1299,11 +1305,41 @@ input, textarea , select {
 }
 
 /* =========================================
-   RESPONSIVE — MOBILE ONLY
-   Desktop layout remains unchanged
+   LOADING MESSAGE + PHONE BASICS
 ========================================= */
 
-/* Tablets and smaller screens */
+.boot-msg {
+    max-width: 430px;
+    margin: 120px auto;
+    padding: 0 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.boot-msg small {
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+.mobile-back-btn {
+    display: none;
+}
+
+/* Menu on received messages opens to the right so it never leaves the screen */
+.received .message-menu-dropdown {
+    left: 0;
+    right: auto;
+}
+
+/* =========================================
+   RESPONSIVE — PHONES
+   One screen at a time: the chat list first,
+   and the chat itself once a chat is opened.
+   Desktop layout remains unchanged.
+========================================= */
+
 @media (max-width: 700px) {
 
     #chatApp {
@@ -1315,125 +1351,122 @@ input, textarea , select {
     }
 
     .sidebar {
-        width: 36vw;
-        min-width: 115px;
-        max-width: 160px;
-        flex-shrink: 0;
-        min-height: 0;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        border-right: none;
+        box-shadow: none;
     }
 
     .chat-container {
-        flex: 1;
-        min-width: 0;
-        min-height: 0;
+        display: none;
+        width: 100%;
         overflow: hidden;
     }
 
+    #chatApp.chat-open .sidebar {
+        display: none;
+    }
+
+    #chatApp.chat-open .chat-container {
+        display: flex;
+    }
+
+    .mobile-back-btn {
+        position: absolute;
+        top: 12px;
+        left: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border: none;
+        border-radius: 10px;
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+        font-size: 20px;
+    }
+
     .sidebar-header {
-        padding: 12px;
+        padding: 16px;
     }
 
     .sidebar-header h2 {
-        font-size: 17px;
-        margin-bottom: 8px;
-    }
-
-    .search-box {
-        width: 100%;
-        min-width: 0;
-        padding: 8px;
-        font-size: 12px;
+        font-size: 20px;
+        margin-bottom: 10px;
     }
 
     .user-card {
-        padding: 10px;
-        min-width: 0;
-    }
-
-    .user-card-top {
-        gap: 4px;
-    }
-
-    .user-name {
-        font-size: 12px;
-        min-width: 0;
-    }
-
-    .user-email {
-        font-size: 10px;
-    }
-
-    .user-status {
-        font-size: 10px;
-    }
-
-    .sidebar-footer {
-        padding: 8px;
+        padding: 14px;
     }
 
     .chat-header {
         min-height: auto;
-        padding: 12px;
+        padding: 12px 12px 12px 56px;
     }
 
     .chat-header h3 {
-        font-size: 15px;
+        font-size: 16px;
         overflow-wrap: anywhere;
     }
 
     .chat-header p {
-        font-size: 11px;
+        font-size: 12px;
         overflow-wrap: anywhere;
     }
 
     #typingIndicator {
-        font-size: 10px;
+        font-size: 11px;
     }
 
     #messages {
         min-width: 0;
-        padding: 10px;
+        padding: 12px;
     }
 
     .message-bubble {
-        max-width: 90%;
-        padding: 8px 10px;
-        font-size: 13px;
+        max-width: 85%;
+        padding: 9px 12px;
+        font-size: 14px;
     }
 
     .message-input-area {
-        padding: 8px;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
         gap: 6px;
         min-width: 0;
+    }
+
+    /* 16px stops iPhones from zooming the page when a field is tapped */
+    #messageText,
+    .search-box,
+    .auth-container input,
+    .auth-container select {
+        font-size: 16px;
+    }
+
+    .search-box {
+        padding: 10px 12px;
     }
 
     #messageText {
-        flex: 1;
-        min-width: 0;
-        padding: 9px;
+        padding: 9px 12px;
+    }
+
+    #imageButton,
+    #sendButton {
+        padding: 9px 12px;
         font-size: 12px;
     }
 
-    #imageButton {
-        flex-shrink: 0;
-        padding: 9px 7px;
-        font-size: 11px;
-    }
-
-    #sendButton {
-        flex-shrink: 0;
-        padding: 9px 10px;
-        font-size: 11px;
-    }
-
     .reply-composer {
-        gap: 6px;
-        padding: 8px;
+        gap: 8px;
+        padding: 8px 10px;
     }
 
     .reply-cancel-button {
-        padding: 6px;
-        font-size: 10px;
+        padding: 6px 8px;
+        font-size: 11px;
     }
 
     .auth-container {
@@ -1443,12 +1476,11 @@ input, textarea , select {
         padding: 22px 18px;
     }
 
-    .auth-container input,
     .auth-container button {
-        font-size: 14px;
+        font-size: 16px;
     }
 
-    /* Profile (mobile) */
+    /* Profile (phones) */
 
     .profile-page {
         padding: 18px 14px;
@@ -1463,166 +1495,18 @@ input, textarea , select {
         height: 84px;
         font-size: 34px;
     }
-
-    .profile-button {
-        gap: 6px;
-        padding: 6px;
-    }
-
-    .profile-avatar {
-        width: 30px;
-        height: 30px;
-        font-size: 13px;
-    }
-
-    .profile-info small,
-    .profile-menu-icon {
-        display: none;
-    }
-
-    .profile-menu {
-        bottom: 58px;
-        left: 8px;
-        right: 8px;
-    }
 }
 
-
-/* Smaller mobile phones */
 @media (max-width: 450px) {
 
-    .sidebar {
-        width: 35vw;
-        min-width: 108px;
-        max-width: 135px;
-    }
-
-    .sidebar-header {
-        padding: 9px;
-    }
-
-    .sidebar-header h2 {
-        font-size: 15px;
-    }
-
-    .search-box {
-        padding: 7px;
-        font-size: 11px;
-    }
-
-    .user-card {
-        padding: 8px;
-    }
-
-    .user-name {
-        font-size: 11px;
-    }
-
-    .user-email {
-        font-size: 9px;
-    }
-
-    .user-status {
-        font-size: 9px;
-    }
-
-    .unread-badge {
-        min-width: 17px;
-        height: 17px;
-        padding: 0 4px;
-        font-size: 9px;
-    }
-
-    .sidebar-footer {
-        padding: 6px;
-    }
-
-    .chat-header {
-        padding: 9px;
-    }
-
-    .chat-header h3 {
-        font-size: 13px;
-    }
-
-    .chat-header p {
-        font-size: 10px;
-    }
-
-    #typingIndicator {
-        font-size: 9px;
-        min-height: 12px;
-    }
-
-    #messages {
-        padding: 8px;
-    }
-
-    .message-bubble {
-        max-width: 94%;
-        padding: 7px 9px;
-        font-size: 12px;
-    }
-
-    .message-time,
-    .message-status {
-        font-size: 9px;
-    }
-
-    .message-actions {
-        gap: 4px;
-    }
-
-    .message-action-button {
-        padding: 4px 5px;
-        font-size: 9px;
-    }
-
-    .message-input-area {
-        padding: 6px;
-        gap: 5px;
-    }
-
-    #messageText {
-        padding: 8px 6px;
-        font-size: 11px;
-    }
-
-    #imageButton {
-        padding: 8px 5px;
-        font-size: 10px;
-    }
-
-    #sendButton {
-        padding: 8px 7px;
-        font-size: 10px;
-    }
-
-    .reply-composer {
-        padding: 7px;
-        gap: 5px;
-    }
-
-    .reply-composer-title {
-        font-size: 11px;
-    }
-
-    .reply-composer-text {
-        font-size: 10px;
-    }
-
-    .reply-cancel-button {
-        padding: 5px;
-        font-size: 9px;
+    .brand-title {
+        font-size: 30px;
+        letter-spacing: 4px;
     }
 
     .auth-container {
         margin: 18px auto;
         padding: 20px 15px;
-    }
-
-    .auth-container h1 {
-        font-size: 23px;
     }
 
     .auth-container h2 {
@@ -1631,29 +1515,16 @@ input, textarea , select {
 
     .requests-section,
     .friends-section {
-        padding: 8px;
-    }
-
-    .requests-section h3,
-    .friends-section h3 {
-        font-size: 11px;
-    }
-
-    .request-card,
-    .friend-card {
-        padding: 7px;
-        font-size: 10px;
+        padding: 12px;
     }
 
     .request-actions {
         flex-wrap: wrap;
-        gap: 4px;
+        gap: 6px;
     }
 
-    .request-actions button,
-    .friend-button {
-        padding: 6px;
-        font-size: 9px;
+    .message-bubble {
+        max-width: 90%;
     }
 
     /* Profile (small phones) */
@@ -1693,52 +1564,12 @@ input, textarea , select {
     }
 }
 
-
-/* Very narrow phones */
-@media (max-width: 360px) {
-
-    .sidebar {
-        width: 112px;
-        min-width: 112px;
-    }
-
-    .sidebar-header {
-        padding: 7px;
-    }
-
-    .user-card {
-        padding: 7px;
-    }
-
-    .chat-header {
-        padding: 8px;
-    }
-
-    .message-input-area {
-        gap: 4px;
-        padding: 5px;
-    }
-
-    #imageButton {
-        padding: 8px 4px;
-        font-size: 9px;
-    }
-
-    #sendButton {
-        padding: 8px 6px;
-        font-size: 9px;
-    }
-
-    #messageText {
-        font-size: 10px;
-        padding: 8px 5px;
-    }
-}
-
 </style>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
+<div id="bootMsg" class="boot-msg" style="display:none">Connecting to Veyloq…<small>The first load can take up to a minute.</small></div>
+
 <div id="authContainer" class="auth-container">
     <h1 class="brand-title">VEYLOQ<span>.</span></h1>
 <p class="brand-subtitle">   A little closer, wherever you are.</p>
@@ -1820,6 +1651,7 @@ input, textarea , select {
 
     <div class="chat-container">
         <div class="chat-header">
+            <button type="button" class="mobile-back-btn" onclick="closeChatOnMobile()" aria-label="Back to chats">←</button>
             <button type="button" class="header-profile-btn" id="viewFriendProfileBtn" style="display:none" onclick="openSelectedFriendProfile()">View profile</button>
             <h3 id="chatUsername">Select a user</h3>
             <p id="chatEmail">Choose someone from your chats</p>
@@ -2176,6 +2008,13 @@ function connectSocket() {
 
     socket.on("connect_error", (error) => {
         console.error("Socket connection error:", error.message);
+
+        // An expired or invalid login token: send the user back to the login screen
+        if (/token/i.test(error.message)) {
+            logoutUser();
+            document.getElementById("authResult").textContent =
+                "Your session expired. Please log in again.";
+        }
     });
 
     socket.on("disconnect", () => {
@@ -2635,6 +2474,7 @@ async function selectUser(user) {
     typingIndicator.textContent = "";
     selectedUser = user;
     updateFriendProfileButton();
+    openChatPane();
 
     delete unreadCounts[user._id.toString()];
 
@@ -3810,6 +3650,7 @@ function logoutUser() {
 
     userList.innerHTML = "";
     messagesContainer.innerHTML = "";
+    chatApp.classList.remove("chat-open");
 
     authContainer.style.display = "block";
     chatApp.style.display = "none";
@@ -3825,6 +3666,104 @@ function logoutUser() {
     document.getElementById("chatUsername").textContent = "Select a user";
     document.getElementById("chatEmail").textContent = "Choose someone from your chats";
 }
+
+// ---------- Phone layout: one screen at a time ----------
+
+function isPhoneLayout() {
+    return window.matchMedia("(max-width: 700px)").matches;
+}
+
+function openChatPane() {
+    if (!isPhoneLayout()) return;
+
+    if (!chatApp.classList.contains("chat-open")) {
+        chatApp.classList.add("chat-open");
+        history.pushState({ chat: true }, "");
+    }
+}
+
+function closeChat() {
+    stopTyping();
+    cancelReply();
+    typingIndicator.textContent = "";
+
+    selectedUser = null;
+    chatApp.classList.remove("chat-open");
+
+    messageInput.value = "";
+    messageInput.disabled = true;
+    sendButton.disabled = true;
+    imageButton.disabled = true;
+
+    document.getElementById("chatUsername").textContent = "Select a user";
+    document.getElementById("chatEmail").textContent = "Choose someone from your chats";
+
+    messagesContainer.innerHTML = `
+        <div class="empty-chat">
+            <div>
+                <h2>Welcome to Real-Time Chat</h2>
+                <p>Select a user to start chatting.</p>
+            </div>
+        </div>
+    `;
+
+    updateFriendProfileButton();
+    displayUsers(allUsers);
+    loadFriends();
+}
+
+// The ← button in the chat header (phones only)
+function closeChatOnMobile() {
+    if (history.state && history.state.chat) {
+        history.back();
+    } else {
+        closeChat();
+    }
+}
+
+// The phone's own Back button / swipe-back closes the chat instead of leaving the site
+window.addEventListener("popstate", () => {
+    if (chatApp.classList.contains("chat-open")) closeChat();
+});
+
+// ---------- Stay logged in after a refresh ----------
+
+async function autoLogin() {
+    const token = localStorage.getItem("token");
+
+    if (!token || new URLSearchParams(window.location.search).has("verify")) return;
+
+    const boot = byId("bootMsg");
+    authContainer.style.display = "none";
+    boot.style.display = "block";
+
+    try {
+        const response = await fetch(`${API_BASE}/api/users/profile`, {
+            headers: { "Authorization": "Bearer " + token }
+        });
+
+        if (response.status === 401) {
+            localStorage.removeItem("token");
+            authContainer.style.display = "block";
+            byId("authResult").textContent = "Your session expired. Please log in again.";
+            return;
+        }
+
+        if (!response.ok) throw new Error("Could not restore your session.");
+
+        chatApp.style.display = "flex";
+        connectSocket();
+        loadMyProfile();
+    } catch (error) {
+        console.error("Auto login error:", error);
+        authContainer.style.display = "block";
+        byId("authResult").textContent = "Couldn't reach the server. Please try again.";
+    } finally {
+        boot.style.display = "none";
+    }
+}
+
+autoLogin();
 </script>
 </body>
 </html>
